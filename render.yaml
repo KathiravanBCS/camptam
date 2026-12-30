@@ -22,9 +22,9 @@ services:
         value: "22"
       - key: JWT_EXPIRES_IN_SECONDS
         value: "86400"
-      # The website address, exactly (https, no trailing slash). Replace YOUR_DOMAIN.
+      # The website address, exactly (https, no trailing slash).
       - key: CORS_ORIGINS
-        value: https://app.YOUR_DOMAIN
+        value: https://camptam.kathiravanvittobha.com
       # Neon POOLED connection string (host contains "-pooler"): used by the running API.
       - key: DATABASE_URL
         sync: false
