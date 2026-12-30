@@ -1,5 +1,6 @@
-# Render Blueprint: the API on Render's free web service (Singapore, next to a Neon database).
-# Values marked `sync: false` are secrets: Render asks for them when the Blueprint is first applied.
+# Render Blueprint: the CampTam API as a web service, next to the Neon database.
+# Values marked `sync: false` are secrets or per-account addresses: Render asks for them when the
+# Blueprint is first applied. Full steps: DEPLOYMENT.md.
 services:
   - type: web
     name: camptam-api
@@ -7,24 +8,30 @@ services:
     region: singapore
     plan: free
     rootDir: backend
-    # --include=dev: the build needs the Nest CLI and TypeScript (dev dependencies).
-    # `npm ci` runs `prisma generate` through the postinstall script.
+    # --include=dev: the build needs the Nest CLI and TypeScript (dev dependencies) even though
+    # NODE_ENV is production. `npm ci` runs `prisma generate` through the postinstall script.
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: node dist/main.js
+    # Applies any new database migrations (using DIRECT_URL) and then starts the API.
+    # The free plan has no pre-deploy step, so migrations run at start-up.
+    startCommand: npx prisma migrate deploy && node dist/main.js
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: "24"
+        value: "22"
       - key: JWT_EXPIRES_IN_SECONDS
         value: "86400"
-      # The website address(es) allowed to call the API, comma-separated.
+      # The website address, exactly (https, no trailing slash). Replace YOUR_DOMAIN.
       - key: CORS_ORIGINS
-        sync: false
-      # The Neon POOLED connection string (host contains "-pooler").
+        value: https://app.YOUR_DOMAIN
+      # Neon POOLED connection string (host contains "-pooler"): used by the running API.
       - key: DATABASE_URL
         sync: false
+      # Neon DIRECT connection string (no "-pooler"): used by `prisma migrate deploy`.
+      - key: DIRECT_URL
+        sync: false
+      # At least 32 random characters.
       - key: JWT_SECRET
         sync: false
       # Do not set PORT: Render sets it and the API reads it.
