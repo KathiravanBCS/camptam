@@ -407,6 +407,68 @@ suite('foundation (database + auth + users + contacts)', () => {
     ).toBe(401);
   });
 
+  it('manages templates with versions, role limits and tenant isolation', async () => {
+    const a = await register('T1');
+    const b = await register('T2');
+
+    const created = await call(
+      'POST',
+      '/templates',
+      {
+        templateName: 'Diwali offer',
+        subject: 'Happy Diwali',
+        htmlContent: '<p>Hello</p>',
+      },
+      a.accessToken,
+    );
+    expect(created.status).toBe(201);
+    expect(created.body.uniqueCode).toMatch(/^TEMP\d+$/);
+    expect(created.body.versionCount).toBe(1);
+    const id = created.body.id as number;
+
+    const edited = await call(
+      'PATCH',
+      `/templates/${id}`,
+      { htmlContent: '<p>Hello again</p>', status: 'active' },
+      a.accessToken,
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.body.versionCount).toBe(2);
+    expect(edited.body.status).toBe('active');
+
+    const renamed = await call(
+      'PATCH',
+      `/templates/${id}`,
+      { templateName: 'Diwali sale' },
+      a.accessToken,
+    );
+    expect(renamed.body.versionCount).toBe(2);
+
+    const list = await call(
+      'GET',
+      '/templates?q=diwali',
+      undefined,
+      a.accessToken,
+    );
+    expect(list.body.total).toBe(1);
+    expect(list.body.items[0].htmlContent).toBeUndefined();
+
+    expect(
+      (await call('GET', `/templates/${id}`, undefined, b.accessToken)).status,
+    ).toBe(404);
+    expect(
+      (await call('DELETE', `/templates/${id}`, undefined, b.accessToken))
+        .status,
+    ).toBe(404);
+    expect(
+      (await call('DELETE', `/templates/${id}`, undefined, a.accessToken))
+        .status,
+    ).toBe(204);
+    expect(
+      (await call('GET', `/templates/${id}`, undefined, a.accessToken)).status,
+    ).toBe(404);
+  });
+
   it('updates the profile and reads the code sequences', async () => {
     const a = await register('J');
     const res = await call(

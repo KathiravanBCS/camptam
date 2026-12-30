@@ -10,7 +10,7 @@ import {
 export const defaultContactsQuery: ContactsQuery = {
   page: 1,
   pageSize: 20,
-  sort: 'createdAt',
+  sort: 'createdDate',
   order: 'desc',
 };
 
@@ -23,7 +23,7 @@ function readPositiveInt(value: string | null, fallback: number, max: number) {
 }
 
 /**
- * Turns the URL (`?q=madurai&status=BOUNCED&sort=name&order=asc&page=2`) into a typed query.
+ * Turns the URL (`?q=madurai&status=bounced&sort=firstName&order=asc&page=2`) into a typed query.
  * Invalid values fall back to the defaults, so a hand-edited link never breaks the page.
  */
 export function readContactsQuery(params: URLSearchParams): ContactsQuery {
@@ -36,7 +36,7 @@ export function readContactsQuery(params: URLSearchParams): ContactsQuery {
     page: readPositiveInt(params.get('page'), defaultContactsQuery.page, 100000),
     pageSize: allowedPageSizes.includes(pageSize) ? pageSize : defaultContactsQuery.pageSize,
     q: q ? q.slice(0, 100) : undefined,
-    status: contactStatuses.includes(status as ContactStatus)
+    contactStatus: contactStatuses.includes(status as ContactStatus)
       ? (status as ContactStatus)
       : undefined,
     sort: contactSortFields.includes(sort as ContactSortField)
@@ -51,7 +51,7 @@ export function writeContactsQuery(query: ContactsQuery): URLSearchParams {
   const params = new URLSearchParams();
 
   if (query.q) params.set('q', query.q);
-  if (query.status) params.set('status', query.status);
+  if (query.contactStatus) params.set('status', query.contactStatus);
   if (query.sort !== defaultContactsQuery.sort) params.set('sort', query.sort);
   if (query.order !== defaultContactsQuery.order) params.set('order', query.order);
   if (query.page !== defaultContactsQuery.page) params.set('page', String(query.page));

@@ -3,19 +3,19 @@ import { IconAddressBook, IconArrowRight, IconInbox, IconSend } from '@tabler/ic
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
 import { QueryErrorAlert } from '@/components/QueryErrorAlert';
-import { useCurrentUser } from '@/features/auth/api/useCurrentUser';
+import { useSession } from '@/features/auth/api/useSession';
 import { useGetContacts } from '@/features/contacts/api/useGetContacts';
 import { defaultContactsQuery } from '@/features/contacts/contactsQuery';
 
 export function DashboardPage() {
-  const currentUser = useCurrentUser();
+  const currentUser = useSession();
   const contacts = useGetContacts({ ...defaultContactsQuery, pageSize: 20 });
-  const subscribed = useGetContacts({ ...defaultContactsQuery, status: 'SUBSCRIBED' });
+  const subscribed = useGetContacts({ ...defaultContactsQuery, contactStatus: 'subscribed' });
 
   return (
     <>
       <PageHeader
-        title={`Vanakkam${currentUser.data ? `, ${currentUser.data.name}` : ''}`}
+        title={`Vanakkam${currentUser.data ? `, ${currentUser.data.user.firstName}` : ''}`}
         description="Your campaigns, contacts and inbox at a glance."
       />
 
@@ -36,7 +36,7 @@ export function DashboardPage() {
           label="Subscribed"
           value={subscribed.data?.total}
           loading={subscribed.isPending}
-          to="/contacts?status=SUBSCRIBED"
+          to="/contacts?status=subscribed"
         />
         <StatCard icon={<IconInbox size={20} />} label="Unread replies" value={0} to="/inbox" />
       </SimpleGrid>

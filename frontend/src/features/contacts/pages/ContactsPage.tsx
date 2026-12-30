@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, Group, SegmentedControl, Text } from '@mantine/core';
+import { Badge, Button, Group, Select, Text } from '@mantine/core';
 import { IconAddressBook, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useSearchParams } from 'react-router';
@@ -12,51 +12,60 @@ import { useGetContacts } from '@/features/contacts/api/useGetContacts';
 import { ContactFormModal } from '@/features/contacts/components/ContactFormModal';
 import { readContactsQuery, writeContactsQuery } from '@/features/contacts/contactsQuery';
 import {
-  contactLanguageLabels,
   contactSortFields,
   contactStatusColors,
+  contactName,
   contactStatusLabels,
   contactStatuses,
   type Contact,
   type ContactSortField,
+  type ContactStatus,
   type ContactsQuery,
 } from '@/features/contacts/types';
+import { canManageContent } from '@/features/auth/types';
+import { useSession } from '@/features/auth/api/useSession';
 import { formatDate } from '@/shared/lib/formatDate';
 
 type FormState = { mode: 'create' } | { mode: 'edit'; contact: Contact } | null;
 
+const dash = (
+  <Text span c="dimmed">
+    —
+  </Text>
+);
+
 const columns: ColumnDef<Contact>[] = [
   {
-    id: 'name',
-    accessorKey: 'name',
+    id: 'firstName',
     header: 'Name',
     size: 200,
-    cell: ({ getValue }) =>
-      getValue<string | null>() ?? (
-        <Text span c="dimmed">
-          —
-        </Text>
-      ),
+    accessorFn: (row) => contactName(row),
+    cell: ({ getValue }) => getValue<string>() || dash,
   },
   { id: 'email', accessorKey: 'email', header: 'Email', size: 260 },
-  { id: 'phone', accessorKey: 'phone', header: 'Phone', size: 150, enableSorting: false },
-  { id: 'city', accessorKey: 'city', header: 'City', size: 140 },
   {
-    id: 'language',
-    accessorKey: 'language',
-    header: 'Language',
-    size: 110,
+    id: 'phoneNumber',
+    accessorKey: 'phoneNumber',
+    header: 'Phone',
+    size: 150,
     enableSorting: false,
-    cell: ({ row }) => contactLanguageLabels[row.original.language],
   },
   {
-    id: 'status',
-    accessorKey: 'status',
+    id: 'companyName',
+    accessorKey: 'companyName',
+    header: 'Company',
+    size: 180,
+    enableSorting: false,
+  },
+  { id: 'country', accessorKey: 'country', header: 'Country', size: 140 },
+  {
+    id: 'contactStatus',
+    accessorKey: 'contactStatus',
     header: 'Status',
     size: 140,
     cell: ({ row }) => (
-      <Badge color={contactStatusColors[row.original.status]}>
-        {contactStatusLabels[row.original.status]}
+      <Badge color={contactStatusColors[row.original.contactStatus]}>
+        {contactStatusLabels[row.original.contactStatus]}
       </Badge>
     ),
   },
@@ -77,7 +86,7 @@ const columns: ColumnDef<Contact>[] = [
     ),
   },
   {
-    id: 'createdAt',
+    id: 'createdDate',
     accessorKey: 'createdAt',
     header: 'Added',
     size: 130,
@@ -90,6 +99,7 @@ export function ContactsPage() {
   const query = readContactsQuery(searchParams);
   const contacts = useGetContacts(query);
   const deleteContact = useDeleteContact();
+  const canEdit = canManageContent(useSession().data?.organization.role);
   const [form, setForm] = useState<FormState>(null);
   const [toDelete, setToDelete] = useState<Contact | null>(null);
 
@@ -102,7 +112,7 @@ export function ContactsPage() {
     [query.sort, query.order],
   );
 
-  const hasFilters = Boolean(query.q || query.status);
+  const hasFilters = Boolean(query.q || query.contactStatus);
 
   return (
     <>
@@ -110,9 +120,14 @@ export function ContactsPage() {
         title="Contacts"
         description="The people your campaigns go to."
         actions={
-          <Button leftSection={<IconPlus size={16} />} onClick={() => setForm({ mode: 'create' })}>
-            Add contact
-          </Button>
+          canEdit && (
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={() => setForm({ mode: 'create' })}
+            >
+              Add contact
+            </Button>
+          )
         }
       />
 
@@ -139,41 +154,48 @@ export function ContactsPage() {
           const [first] = next;
           const sort = contactSortFields.includes(first?.id as ContactSortField)
             ? (first.id as ContactSortField)
-            : 'createdAt';
+            : 'createdDate';
           updateQuery({ sort, order: first && !first.desc ? 'asc' : 'desc', page: 1 });
         }}
         globalFilter={query.q ?? ''}
         onGlobalFilterChange={(value) => updateQuery({ q: value.trim() || undefined, page: 1 })}
         toolbarActions={
-          <SegmentedControl
+          <Select
             size="xs"
-            value={query.status ?? 'ALL'}
+            w={160}
+            aria-label="Filter by status"
+            allowDeselect={false}
+            value={query.contactStatus ?? 'ALL'}
             onChange={(value) =>
               updateQuery({
-                status: value === 'ALL' ? undefined : (value as Contact['status']),
+                contactStatus: !value || value === 'ALL' ? undefined : (value as ContactStatus),
                 page: 1,
               })
             }
             data={[
-              { value: 'ALL', label: 'All' },
+              { value: 'ALL', label: 'All statuses' },
               ...contactStatuses.map((value) => ({ value, label: contactStatusLabels[value] })),
             ]}
           />
         }
-        onRowClick={(row) => setForm({ mode: 'edit', contact: row.original })}
-        rowActions={[
-          {
-            label: 'Edit',
-            icon: <IconPencil size={14} />,
-            onClick: (contact) => setForm({ mode: 'edit', contact }),
-          },
-          {
-            label: 'Delete',
-            icon: <IconTrash size={14} />,
-            color: 'red',
-            onClick: (contact) => setToDelete(contact),
-          },
-        ]}
+        onRowClick={canEdit ? (row) => setForm({ mode: 'edit', contact: row.original }) : undefined}
+        rowActions={
+          canEdit
+            ? [
+                {
+                  label: 'Edit',
+                  icon: <IconPencil size={14} />,
+                  onClick: (contact) => setForm({ mode: 'edit', contact }),
+                },
+                {
+                  label: 'Delete',
+                  icon: <IconTrash size={14} />,
+                  color: 'red',
+                  onClick: (contact) => setToDelete(contact),
+                },
+              ]
+            : undefined
+        }
         exportOptions={{ filename: 'contacts' }}
         renderEmpty={() =>
           hasFilters ? (
@@ -193,12 +215,14 @@ export function ContactsPage() {
               title="No contacts yet"
               description="Add the people you want to send campaigns to."
               action={
-                <Button
-                  leftSection={<IconPlus size={16} />}
-                  onClick={() => setForm({ mode: 'create' })}
-                >
-                  Add contact
-                </Button>
+                canEdit ? (
+                  <Button
+                    leftSection={<IconPlus size={16} />}
+                    onClick={() => setForm({ mode: 'create' })}
+                  >
+                    Add contact
+                  </Button>
+                ) : undefined
               }
             />
           )
