@@ -9,11 +9,16 @@ import { appConfig } from './config/app.config';
 import { authConfig } from './config/auth.config';
 import { databaseConfig } from './config/database.config';
 import { AuthModule } from './modules/auth/auth.module';
+import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CodesModule } from './modules/codes/codes.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { TemplatesModule } from './modules/templates/templates.module';
+import { EmailModule } from './modules/email/email.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { ProvidersModule } from './modules/providers/providers.module';
+import { UnsubscribeModule } from './modules/unsubscribe/unsubscribe.module';
 import { UsersModule } from './modules/users/users.module';
+import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -50,8 +55,12 @@ import { PrismaModule } from './prisma/prisma.module';
     OrganizationsModule,
     ContactsModule,
     TemplatesModule,
-    // Next modules, one folder each under src/modules: campaigns, providers (SMTP and API
-    // senders with failover), mailboxes (Gmail and Outlook), inbox (NDJSON streaming), classifier.
+    EmailModule,
+    ProvidersModule,
+    WebhooksModule,
+    UnsubscribeModule,
+    CampaignsModule,
+    // Next modules, one folder each under src/modules: more email providers (failover), mailboxes (Gmail and Outlook), inbox (NDJSON streaming), classifier.
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

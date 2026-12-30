@@ -50,7 +50,13 @@ const appRoutes: RouteObject[] = [
             (await import('@/features/contacts/pages/ContactsPage')).ContactsPage,
         },
       },
-      { path: 'campaigns', lazy: { Component: async () => (await comingSoon()).CampaignsPage } },
+      {
+        path: 'campaigns',
+        lazy: {
+          Component: async () =>
+            (await import('@/features/campaigns/pages/CampaignsPage')).CampaignsPage,
+        },
+      },
       {
         path: 'templates',
         lazy: {

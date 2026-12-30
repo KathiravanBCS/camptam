@@ -1,14 +1,15 @@
 import { Tabs } from '@mantine/core';
-import { IconBuilding, IconUser, IconUsers } from '@tabler/icons-react';
+import { IconBuilding, IconMail, IconUser, IconUsers } from '@tabler/icons-react';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
 import { useSession } from '@/features/auth/api/useSession';
 import { canAdminister } from '@/features/auth/types';
+import { EmailTab } from '@/features/settings/components/EmailTab';
 import { MembersTab } from '@/features/settings/components/MembersTab';
 import { OrganizationTab } from '@/features/settings/components/OrganizationTab';
 import { ProfileTab } from '@/features/settings/components/ProfileTab';
 
-const tabs = ['profile', 'organization', 'members'] as const;
+const tabs = ['profile', 'organization', 'members', 'email'] as const;
 
 export function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -39,6 +40,9 @@ export function SettingsPage() {
           <Tabs.Tab value="members" leftSection={<IconUsers size={16} />}>
             Members
           </Tabs.Tab>
+          <Tabs.Tab value="email" leftSection={<IconMail size={16} />}>
+            Email
+          </Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="profile">
           <ProfileTab user={user} />
@@ -48,6 +52,9 @@ export function SettingsPage() {
         </Tabs.Panel>
         <Tabs.Panel value="members">
           <MembersTab canEdit={canEdit} currentUserId={user.id} />
+        </Tabs.Panel>
+        <Tabs.Panel value="email">
+          <EmailTab canEdit={canEdit} />
         </Tabs.Panel>
       </Tabs>
     </>

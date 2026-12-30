@@ -28,10 +28,11 @@ Tables are created automatically: every start of the API runs `prisma migrate de
    | `DATABASE_URL` | Neon pooled string |
    | `DIRECT_URL` | Neon direct string |
    | `JWT_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+   | `CREDENTIALS_ENCRYPTION_KEY` | the same command, a different value. Keep it: it encrypts the Brevo API keys and signs unsubscribe links |
 3. In the service, **Environment**, set `CORS_ORIGINS` to `https://camptam.kathiravanvittobha.com` (the Blueprint has a placeholder). Do not set `PORT`.
 4. After deploy, open `https://<service>.onrender.com/health` → `{"status":"ok","database":"up"}`, and `/api/docs`.
 
-On the free plan the API sleeps after 15 idle minutes; the first request then takes up to a minute.
+On the free plan the API sleeps after 15 idle minutes; the first request then takes up to a minute. A sleeping API also pauses campaign sending (it runs inside the API) and Brevo delivery events wait until it wakes, so use a paid plan for real campaigns.
 
 ## 3. Vercel (website)
 
