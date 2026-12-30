@@ -20,7 +20,10 @@ import {
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { EntityIdParam } from '../../common/decorators/entity-id-param.decorator';
+import { canManageContent } from '../../common/constants/organization-roles';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request';
 import { ContactsService } from './contacts.service';
 import {
@@ -33,7 +36,7 @@ import { UpdateContactDto } from './dto/update-contact.dto';
 
 @ApiTags('Contacts')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @ApiErrorResponse(401, 'Not signed in')
 @Controller('contacts')
 export class ContactsController {
@@ -46,7 +49,7 @@ export class ContactsController {
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListContactsQueryDto,
   ) {
-    return this.contactsService.list(user.id, query);
+    return this.contactsService.list(user, query);
   }
 
   @Get(':id')
@@ -54,10 +57,11 @@ export class ContactsController {
   @ApiOkResponse({ type: ContactResponseDto })
   @ApiErrorResponse(404, 'Contact not found')
   get(@CurrentUser() user: AuthenticatedUser, @EntityIdParam() id: number) {
-    return this.contactsService.get(user.id, id);
+    return this.contactsService.get(user, id);
   }
 
   @Post()
+  @Roles(...canManageContent)
   @ApiOperation({ summary: 'Add a contact' })
   @ApiCreatedResponse({ type: ContactResponseDto })
   @ApiErrorResponse(409, 'A contact with this email address already exists')
@@ -65,10 +69,11 @@ export class ContactsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateContactDto,
   ) {
-    return this.contactsService.create(user.id, dto);
+    return this.contactsService.create(user, dto);
   }
 
   @Patch(':id')
+  @Roles(...canManageContent)
   @ApiOperation({ summary: 'Change a contact (only the fields sent)' })
   @ApiOkResponse({ type: ContactResponseDto })
   @ApiErrorResponse(404, 'Contact not found')
@@ -78,15 +83,16 @@ export class ContactsController {
     @EntityIdParam() id: number,
     @Body() dto: UpdateContactDto,
   ) {
-    return this.contactsService.update(user.id, id, dto);
+    return this.contactsService.update(user, id, dto);
   }
 
   @Delete(':id')
+  @Roles(...canManageContent)
   @HttpCode(204)
-  @ApiOperation({ summary: 'Delete a contact' })
+  @ApiOperation({ summary: 'Delete a contact (soft delete)' })
   @ApiNoContentResponse()
   @ApiErrorResponse(404, 'Contact not found')
   remove(@CurrentUser() user: AuthenticatedUser, @EntityIdParam() id: number) {
-    return this.contactsService.remove(user.id, id);
+    return this.contactsService.remove(user, id);
   }
 }

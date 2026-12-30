@@ -33,7 +33,7 @@ export class JwtAuthGuard implements CanActivate {
     return true;
   }
 
-  /** Checks an access token and returns the account it belongs to, or throws 401. */
+  /** Checks an access token and returns the account and membership it belongs to, or throws 401. */
   async authenticate(token: string): Promise<AuthenticatedUser> {
     let payload: AccessTokenPayload;
 
@@ -43,34 +43,43 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    // Prisma ignores undefined filters, so an unparsed subject must never reach the query.
+    // Prisma ignores undefined filters, so an unparsed id must never reach the query.
     const userId = parseEntityId(payload.sub);
+    const organizationId = parseEntityId(payload.org);
 
-    if (userId === null) {
+    if (userId === null || organizationId === null) {
       throw new UnauthorizedException();
     }
 
     // A valid token is not enough: the account must still be active, and the role comes from the
-    // database so role changes apply immediately.
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, isActive: true, isDeleted: false },
-      select: { id: true, role: true, passwordChangedAt: true },
+    // database so role changes and removals apply immediately.
+    const member = await this.prisma.organizationMember.findFirst({
+      where: {
+        organizationId,
+        userId,
+        status: 'active',
+        isDeleted: false,
+        user: { accountStatus: 'active', isDeleted: false },
+        organization: { status: 'active', isDeleted: false },
+      },
+      select: {
+        role: true,
+        user: { select: { passwordChangedAt: true } },
+      },
     });
 
-    if (!user) {
+    if (!member) {
       throw new UnauthorizedException();
     }
 
-    // Tokens issued before the last password change are revoked (whole seconds, like `iat`).
-    const issuedAt = typeof payload.iat === 'number' ? payload.iat : 0;
+    // Tokens issued before the last password change are revoked (exact to the millisecond: the token
+    // carries the change time it was issued under).
+    const changedAt = member.user.passwordChangedAt?.getTime() ?? 0;
 
-    if (
-      user.passwordChangedAt &&
-      issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000)
-    ) {
+    if ((typeof payload.pwd === 'number' ? payload.pwd : 0) < changedAt) {
       throw new UnauthorizedException();
     }
 
-    return { id: user.id, role: user.role };
+    return { id: userId, organizationId, role: member.role };
   }
 }

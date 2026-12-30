@@ -1,55 +1,844 @@
+// Prisma client mapping of the PostgreSQL design in docs/database. The database is created by the SQL
+// migrations (triggers, partial/expression indexes, composite foreign keys), NOT by `prisma migrate dev`:
+// write new migrations as SQL and refresh this file with `prisma db pull` plus the same naming.
+// unique_code, created_*, modified_*, deleted_* are always set by database triggers; every write must run
+// through PrismaService.runAs() so the trigger knows the acting user.
+
 generator client {
   provider        = "prisma-client"
   output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
   moduleFormat    = "cjs"
-  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider   = "postgresql"
-  extensions = [citext]
+  provider = "postgresql"
 }
 
-/// A person who signs in: a business owner, a team member or a platform super admin.
-model User {
-  id                Int       @id(map: "pk_users") @default(autoincrement())
-  name              String    @db.VarChar(150)
-  email             String    @db.Citext
-  passwordHash      String    @map("password_hash") @db.VarChar(255)
-  /// SUPER_ADMIN, OWNER or MEMBER (see src/common/constants/user-roles.ts).
-  role              String    @default("OWNER") @db.VarChar(20)
-  isActive          Boolean   @default(true) @map("is_active")
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CampaignBatch {
+  id                 BigInt              @id(map: "pk_campaign_batches") @default(autoincrement())
+  uniqueCode         String              @unique(map: "uq_campaign_batches_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId     BigInt              @map("organization_id")
+  campaignId         BigInt              @map("campaign_id")
+  batchNumber        Int                 @map("batch_number")
+  totalRecipients    Int                 @default(0) @map("total_recipients")
+  processedCount     Int                 @default(0) @map("processed_count")
+  failedCount        Int                 @default(0) @map("failed_count")
+  batchStatus        String              @default("pending") @map("batch_status") @db.VarChar(20)
+  startedAt          DateTime?           @map("started_at") @db.Timestamptz(6)
+  completedAt        DateTime?           @map("completed_at") @db.Timestamptz(6)
+  createdBy          BigInt?             @map("created_by")
+  createdDate        DateTime            @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy         BigInt?             @map("modified_by")
+  modifiedDate       DateTime?           @map("modified_date") @db.Timestamptz(6)
+  isDeleted          Boolean             @default(false) @map("is_deleted")
+  deletedBy          BigInt?             @map("deleted_by")
+  deletedDate        DateTime?           @map("deleted_date") @db.Timestamptz(6)
+  campaign           Campaign            @relation(fields: [organizationId, campaignId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cb_campaign")
+  campaignRecipients CampaignRecipient[]
+
+  @@unique([organizationId, id], map: "uq_campaign_batches_org_id")
+  @@map("campaign_batches")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CampaignDailyStatistic {
+  id             BigInt    @id(map: "pk_campaign_daily_statistics") @default(autoincrement())
+  uniqueCode     String    @unique(map: "uq_campaign_daily_statistics_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId BigInt    @map("organization_id")
+  campaignId     BigInt    @map("campaign_id")
+  statisticDate  DateTime  @map("statistic_date") @db.Date
+  sentCount      BigInt    @default(0) @map("sent_count")
+  deliveredCount BigInt    @default(0) @map("delivered_count")
+  openedCount    BigInt    @default(0) @map("opened_count")
+  clickedCount   BigInt    @default(0) @map("clicked_count")
+  bouncedCount   BigInt    @default(0) @map("bounced_count")
+  createdBy      BigInt?   @map("created_by")
+  createdDate    DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy     BigInt?   @map("modified_by")
+  modifiedDate   DateTime? @map("modified_date") @db.Timestamptz(6)
+  isDeleted      Boolean   @default(false) @map("is_deleted")
+  deletedBy      BigInt?   @map("deleted_by")
+  deletedDate    DateTime? @map("deleted_date") @db.Timestamptz(6)
+  campaign       Campaign  @relation(fields: [organizationId, campaignId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cdstat_campaign")
+
+  @@map("campaign_daily_statistics")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CampaignRecipient {
+  id                BigInt         @id(map: "pk_campaign_recipients") @default(autoincrement())
+  uniqueCode        String         @unique(map: "uq_campaign_recipients_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId    BigInt         @map("organization_id")
+  campaignId        BigInt         @map("campaign_id")
+  campaignBatchId   BigInt?        @map("campaign_batch_id")
+  contactId         BigInt         @map("contact_id")
+  recipientEmail    String         @map("recipient_email") @db.VarChar(320)
+  recipientStatus   String         @default("pending") @map("recipient_status") @db.VarChar(20)
+  providerMessageId String?        @map("provider_message_id") @db.VarChar(255)
+  sentAt            DateTime?      @map("sent_at") @db.Timestamptz(6)
+  deliveredAt       DateTime?      @map("delivered_at") @db.Timestamptz(6)
+  openedAt          DateTime?      @map("opened_at") @db.Timestamptz(6)
+  clickedAt         DateTime?      @map("clicked_at") @db.Timestamptz(6)
+  bouncedAt         DateTime?      @map("bounced_at") @db.Timestamptz(6)
+  createdBy         BigInt?        @map("created_by")
+  createdDate       DateTime       @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy        BigInt?        @map("modified_by")
+  modifiedDate      DateTime?      @map("modified_date") @db.Timestamptz(6)
+  isDeleted         Boolean        @default(false) @map("is_deleted")
+  deletedBy         BigInt?        @map("deleted_by")
+  deletedDate       DateTime?      @map("deleted_date") @db.Timestamptz(6)
+  campaignBatch     CampaignBatch? @relation(fields: [organizationId, campaignBatchId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cr_batch")
+  campaign          Campaign       @relation(fields: [organizationId, campaignId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cr_campaign")
+  contact           Contact        @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cr_contact")
+  emailMessages     EmailMessage[]
+
+  @@unique([organizationId, id], map: "uq_campaign_recipients_org_id")
+  @@index([organizationId, campaignBatchId], map: "ix_cr_batch")
+  @@index([organizationId, contactId], map: "ix_cr_contact")
+  @@map("campaign_recipients")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CampaignSchedule {
+  id             BigInt    @id(map: "pk_campaign_schedules") @default(autoincrement())
+  uniqueCode     String    @unique(map: "uq_campaign_schedules_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId BigInt    @map("organization_id")
+  campaignId     BigInt    @map("campaign_id")
+  scheduledAt    DateTime  @map("scheduled_at") @db.Timestamptz(6)
+  timezone       String    @default("UTC") @db.VarChar(64)
+  scheduleStatus String    @default("pending") @map("schedule_status") @db.VarChar(20)
+  createdBy      BigInt?   @map("created_by")
+  createdDate    DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy     BigInt?   @map("modified_by")
+  modifiedDate   DateTime? @map("modified_date") @db.Timestamptz(6)
+  isDeleted      Boolean   @default(false) @map("is_deleted")
+  deletedBy      BigInt?   @map("deleted_by")
+  deletedDate    DateTime? @map("deleted_date") @db.Timestamptz(6)
+  campaign       Campaign  @relation(fields: [organizationId, campaignId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cs_campaign")
+
+  @@index([organizationId, campaignId], map: "ix_cs_campaign")
+  @@map("campaign_schedules")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CampaignStatistic {
+  id                BigInt    @id(map: "pk_campaign_statistics") @default(autoincrement())
+  uniqueCode        String    @unique(map: "uq_campaign_statistics_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId    BigInt    @map("organization_id")
+  campaignId        BigInt    @map("campaign_id")
+  totalRecipients   BigInt    @default(0) @map("total_recipients")
+  totalSent         BigInt    @default(0) @map("total_sent")
+  totalDelivered    BigInt    @default(0) @map("total_delivered")
+  totalOpened       BigInt    @default(0) @map("total_opened")
+  totalClicked      BigInt    @default(0) @map("total_clicked")
+  totalBounced      BigInt    @default(0) @map("total_bounced")
+  totalComplaints   BigInt    @default(0) @map("total_complaints")
+  totalUnsubscribed BigInt    @default(0) @map("total_unsubscribed")
+  calculatedAt      DateTime  @default(now()) @map("calculated_at") @db.Timestamptz(6)
+  createdBy         BigInt?   @map("created_by")
+  createdDate       DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy        BigInt?   @map("modified_by")
+  modifiedDate      DateTime? @map("modified_date") @db.Timestamptz(6)
   isDeleted         Boolean   @default(false) @map("is_deleted")
-  /// Tokens issued before this moment are rejected.
-  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedBy         BigInt?   @map("deleted_by")
+  deletedDate       DateTime? @map("deleted_date") @db.Timestamptz(6)
+  campaign          Campaign  @relation(fields: [organizationId, campaignId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cstat_campaign")
 
-  contacts Contact[]
-
-  @@unique([email], map: "uq_users_email")
-  @@map("users")
+  @@index([organizationId, campaignId], map: "ix_cstat_campaign")
+  @@map("campaign_statistics")
 }
 
-/// Someone a business sends campaigns to.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Campaign {
+  id                             BigInt                          @id(map: "pk_campaigns") @default(autoincrement())
+  uniqueCode                     String                          @unique(map: "uq_campaigns_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId                 BigInt                          @map("organization_id")
+  campaignName                   String                          @map("campaign_name") @db.VarChar(200)
+  campaignType                   String                          @default("regular") @map("campaign_type") @db.VarChar(30)
+  channel                        String                          @default("email") @db.VarChar(20)
+  emailTemplateId                BigInt?                         @map("email_template_id")
+  emailTemplateVersionId         BigInt?                         @map("email_template_version_id")
+  providerConnectionId           BigInt?                         @map("provider_connection_id")
+  senderIdentityId               BigInt?                         @map("sender_identity_id")
+  subject                        String?                         @db.VarChar(998)
+  previewText                    String?                         @map("preview_text") @db.VarChar(255)
+  campaignStatus                 String                          @default("draft") @map("campaign_status") @db.VarChar(20)
+  scheduledAt                    DateTime?                       @map("scheduled_at") @db.Timestamptz(6)
+  startedAt                      DateTime?                       @map("started_at") @db.Timestamptz(6)
+  completedAt                    DateTime?                       @map("completed_at") @db.Timestamptz(6)
+  createdBy                      BigInt?                         @map("created_by")
+  createdDate                    DateTime                        @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                     BigInt?                         @map("modified_by")
+  modifiedDate                   DateTime?                       @map("modified_date") @db.Timestamptz(6)
+  isDeleted                      Boolean                         @default(false) @map("is_deleted")
+  deletedBy                      BigInt?                         @map("deleted_by")
+  deletedDate                    DateTime?                       @map("deleted_date") @db.Timestamptz(6)
+  campaignBatches                CampaignBatch[]
+  campaignDailyStatistics        CampaignDailyStatistic[]
+  campaignRecipients             CampaignRecipient[]
+  campaignSchedules              CampaignSchedule[]
+  campaignStatistics             CampaignStatistic[]
+  organizationProviderConnection OrganizationProviderConnection? @relation(fields: [organizationId, providerConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_campaigns_connection")
+  organization                   Organization                    @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_campaigns_organization")
+  emailSenderIdentity            EmailSenderIdentity?            @relation(fields: [organizationId, senderIdentityId, providerConnectionId], references: [organizationId, id, providerConnectionId], onDelete: NoAction, onUpdate: NoAction, map: "fk_campaigns_sender")
+  emailTemplate                  EmailTemplate?                  @relation(fields: [organizationId, emailTemplateId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_campaigns_template")
+  emailTemplateVersion           EmailTemplateVersion?           @relation(fields: [organizationId, emailTemplateVersionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_campaigns_template_version")
+  emailMessages                  EmailMessage[]
+
+  @@unique([organizationId, id], map: "uq_campaigns_org_id")
+  @@index([organizationId, providerConnectionId], map: "ix_campaigns_connection")
+  @@index([organizationId, senderIdentityId], map: "ix_campaigns_sender")
+  @@index([organizationId, emailTemplateId], map: "ix_campaigns_template")
+  @@index([organizationId, emailTemplateVersionId], map: "ix_campaigns_template_version")
+  @@map("campaigns")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ContactConsent {
+  id               BigInt    @id(map: "pk_contact_consent") @default(autoincrement())
+  uniqueCode       String    @unique(map: "uq_contact_consent_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId   BigInt    @map("organization_id")
+  contactId        BigInt    @map("contact_id")
+  channel          String    @default("email") @db.VarChar(20)
+  consentStatus    String    @map("consent_status") @db.VarChar(20)
+  consentSource    String?   @map("consent_source") @db.VarChar(100)
+  consentTimestamp DateTime  @default(now()) @map("consent_timestamp") @db.Timestamptz(6)
+  ipAddress        String?   @map("ip_address") @db.Inet
+  evidence         Json?
+  createdBy        BigInt?   @map("created_by")
+  createdDate      DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy       BigInt?   @map("modified_by")
+  modifiedDate     DateTime? @map("modified_date") @db.Timestamptz(6)
+  isDeleted        Boolean   @default(false) @map("is_deleted")
+  deletedBy        BigInt?   @map("deleted_by")
+  deletedDate      DateTime? @map("deleted_date") @db.Timestamptz(6)
+  contact          Contact   @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_consent_contact")
+
+  @@index([organizationId, contactId, channel, consentTimestamp(sort: Desc)], map: "ix_consent_contact_latest")
+  @@map("contact_consent")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ContactListMember {
+  id             BigInt      @id(map: "pk_contact_list_members") @default(autoincrement())
+  uniqueCode     String      @unique(map: "uq_contact_list_members_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId BigInt      @map("organization_id")
+  contactListId  BigInt      @map("contact_list_id")
+  contactId      BigInt      @map("contact_id")
+  subscribedAt   DateTime    @default(now()) @map("subscribed_at") @db.Timestamptz(6)
+  createdBy      BigInt?     @map("created_by")
+  createdDate    DateTime    @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy     BigInt?     @map("modified_by")
+  modifiedDate   DateTime?   @map("modified_date") @db.Timestamptz(6)
+  isDeleted      Boolean     @default(false) @map("is_deleted")
+  deletedBy      BigInt?     @map("deleted_by")
+  deletedDate    DateTime?   @map("deleted_date") @db.Timestamptz(6)
+  contact        Contact     @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_clm_contact")
+  contactList    ContactList @relation(fields: [organizationId, contactListId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_clm_list")
+
+  @@index([organizationId, contactId], map: "ix_clm_contact")
+  @@map("contact_list_members")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model ContactList {
+  id                 BigInt              @id(map: "pk_contact_lists") @default(autoincrement())
+  uniqueCode         String              @unique(map: "uq_contact_lists_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId     BigInt              @map("organization_id")
+  listName           String              @map("list_name") @db.VarChar(150)
+  description        String?
+  status             String              @default("active") @db.VarChar(20)
+  createdBy          BigInt?             @map("created_by")
+  createdDate        DateTime            @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy         BigInt?             @map("modified_by")
+  modifiedDate       DateTime?           @map("modified_date") @db.Timestamptz(6)
+  isDeleted          Boolean             @default(false) @map("is_deleted")
+  deletedBy          BigInt?             @map("deleted_by")
+  deletedDate        DateTime?           @map("deleted_date") @db.Timestamptz(6)
+  contactListMembers ContactListMember[]
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_contact_lists_organization")
+
+  @@unique([organizationId, id], map: "uq_contact_lists_org_id")
+  @@map("contact_lists")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ContactSuppression {
+  id              BigInt    @id(map: "pk_contact_suppressions") @default(autoincrement())
+  uniqueCode      String    @unique(map: "uq_contact_suppressions_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId  BigInt    @map("organization_id")
+  contactId       BigInt    @map("contact_id")
+  channel         String    @default("email") @db.VarChar(20)
+  suppressionType String    @map("suppression_type") @db.VarChar(30)
+  reason          String?
+  suppressedAt    DateTime  @default(now()) @map("suppressed_at") @db.Timestamptz(6)
+  createdBy       BigInt?   @map("created_by")
+  createdDate     DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy      BigInt?   @map("modified_by")
+  modifiedDate    DateTime? @map("modified_date") @db.Timestamptz(6)
+  isDeleted       Boolean   @default(false) @map("is_deleted")
+  deletedBy       BigInt?   @map("deleted_by")
+  deletedDate     DateTime? @map("deleted_date") @db.Timestamptz(6)
+  contact         Contact   @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_csup_contact")
+
+  @@map("contact_suppressions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ContactTagMapping {
+  id             BigInt     @id(map: "pk_contact_tag_mappings") @default(autoincrement())
+  uniqueCode     String     @unique(map: "uq_contact_tag_mappings_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId BigInt     @map("organization_id")
+  contactId      BigInt     @map("contact_id")
+  tagId          BigInt     @map("tag_id")
+  createdBy      BigInt?    @map("created_by")
+  createdDate    DateTime   @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy     BigInt?    @map("modified_by")
+  modifiedDate   DateTime?  @map("modified_date") @db.Timestamptz(6)
+  isDeleted      Boolean    @default(false) @map("is_deleted")
+  deletedBy      BigInt?    @map("deleted_by")
+  deletedDate    DateTime?  @map("deleted_date") @db.Timestamptz(6)
+  contact        Contact    @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_ctm_contact")
+  contactTag     ContactTag @relation(fields: [organizationId, tagId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_ctm_tag")
+
+  @@index([organizationId, tagId], map: "ix_ctm_tag")
+  @@map("contact_tag_mappings")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model ContactTag {
+  id                 BigInt              @id(map: "pk_contact_tags") @default(autoincrement())
+  uniqueCode         String              @unique(map: "uq_contact_tags_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId     BigInt              @map("organization_id")
+  tagName            String              @map("tag_name") @db.VarChar(100)
+  description        String?
+  createdBy          BigInt?             @map("created_by")
+  createdDate        DateTime            @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy         BigInt?             @map("modified_by")
+  modifiedDate       DateTime?           @map("modified_date") @db.Timestamptz(6)
+  isDeleted          Boolean             @default(false) @map("is_deleted")
+  deletedBy          BigInt?             @map("deleted_by")
+  deletedDate        DateTime?           @map("deleted_date") @db.Timestamptz(6)
+  contactTagMappings ContactTagMapping[]
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_contact_tags_organization")
+
+  @@unique([organizationId, id], map: "uq_contact_tags_org_id")
+  @@map("contact_tags")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model Contact {
-  id        Int      @id(map: "pk_contacts") @default(autoincrement())
-  ownerId   Int      @map("owner_id")
-  email     String   @db.Citext
-  name      String?  @db.VarChar(150)
-  phone     String?  @db.VarChar(20)
-  city      String?  @db.VarChar(100)
-  /// Preferred language for campaigns: "ta" (Tamil) or "en" (English).
-  language  String   @default("ta") @db.VarChar(5)
-  /// SUBSCRIBED, UNSUBSCRIBED or BOUNCED.
-  status    String   @default("SUBSCRIBED") @db.VarChar(20)
-  tags      String[] @default([]) @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                  BigInt               @id(map: "pk_contacts") @default(autoincrement())
+  uniqueCode          String               @unique(map: "uq_contacts_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId      BigInt               @map("organization_id")
+  firstName           String?              @map("first_name") @db.VarChar(100)
+  lastName            String?              @map("last_name") @db.VarChar(100)
+  email               String               @db.VarChar(320)
+  phoneNumber         String?              @map("phone_number") @db.VarChar(30)
+  companyName         String?              @map("company_name") @db.VarChar(200)
+  jobTitle            String?              @map("job_title") @db.VarChar(150)
+  country             String?              @db.VarChar(100)
+  contactStatus       String               @default("subscribed") @map("contact_status") @db.VarChar(20)
+  customFields        Json                 @default("{}") @map("custom_fields")
+  createdBy           BigInt?              @map("created_by")
+  createdDate         DateTime             @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy          BigInt?              @map("modified_by")
+  modifiedDate        DateTime?            @map("modified_date") @db.Timestamptz(6)
+  isDeleted           Boolean              @default(false) @map("is_deleted")
+  deletedBy           BigInt?              @map("deleted_by")
+  deletedDate         DateTime?            @map("deleted_date") @db.Timestamptz(6)
+  campaignRecipients  CampaignRecipient[]
+  contactConsent      ContactConsent[]
+  contactListMembers  ContactListMember[]
+  contactSuppressions ContactSuppression[]
+  contactTagMappings  ContactTagMapping[]
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_contacts_organization")
 
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade, map: "fk_contacts_owner")
-
-  @@unique([ownerId, email], map: "uq_contacts_owner_email")
-  @@index([ownerId, createdAt], map: "ix_contacts_owner_created")
+  @@unique([organizationId, id], map: "uq_contacts_org_id")
+  @@index([customFields(ops: JsonbPathOps)], map: "ix_contacts_custom_fields", type: Gin)
   @@map("contacts")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model EmailEvent {
+  id              BigInt       @id(map: "pk_email_events") @default(autoincrement())
+  uniqueCode      String       @unique(map: "uq_email_events_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId  BigInt       @map("organization_id")
+  emailMessageId  BigInt       @map("email_message_id")
+  eventType       String       @map("event_type") @db.VarChar(20)
+  eventSubtype    String?      @map("event_subtype") @db.VarChar(30)
+  eventTimestamp  DateTime     @map("event_timestamp") @db.Timestamptz(6)
+  eventData       Json?        @map("event_data")
+  providerEventId String?      @map("provider_event_id") @db.VarChar(255)
+  createdBy       BigInt?      @map("created_by")
+  createdDate     DateTime     @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy      BigInt?      @map("modified_by")
+  modifiedDate    DateTime?    @map("modified_date") @db.Timestamptz(6)
+  isDeleted       Boolean      @default(false) @map("is_deleted")
+  deletedBy       BigInt?      @map("deleted_by")
+  deletedDate     DateTime?    @map("deleted_date") @db.Timestamptz(6)
+  emailMessage    EmailMessage @relation(fields: [organizationId, emailMessageId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_ee_message")
+
+  @@index([organizationId, emailMessageId, eventTimestamp], map: "ix_ee_message")
+  @@index([organizationId, eventType, eventTimestamp(sort: Desc)], map: "ix_ee_type_time")
+  @@map("email_events")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model EmailMessage {
+  id                             BigInt                         @id(map: "pk_email_messages") @default(autoincrement())
+  uniqueCode                     String                         @unique(map: "uq_email_messages_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId                 BigInt                         @map("organization_id")
+  campaignId                     BigInt?                        @map("campaign_id")
+  campaignRecipientId            BigInt?                        @map("campaign_recipient_id")
+  providerConnectionId           BigInt                         @map("provider_connection_id")
+  providerMessageId              String?                        @map("provider_message_id") @db.VarChar(255)
+  recipientEmail                 String                         @map("recipient_email") @db.VarChar(320)
+  subject                        String?                        @db.VarChar(998)
+  deliveryStatus                 String                         @default("queued") @map("delivery_status") @db.VarChar(20)
+  sentAt                         DateTime?                      @map("sent_at") @db.Timestamptz(6)
+  deliveredAt                    DateTime?                      @map("delivered_at") @db.Timestamptz(6)
+  createdBy                      BigInt?                        @map("created_by")
+  createdDate                    DateTime                       @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                     BigInt?                        @map("modified_by")
+  modifiedDate                   DateTime?                      @map("modified_date") @db.Timestamptz(6)
+  isDeleted                      Boolean                        @default(false) @map("is_deleted")
+  deletedBy                      BigInt?                        @map("deleted_by")
+  deletedDate                    DateTime?                      @map("deleted_date") @db.Timestamptz(6)
+  emailEvents                    EmailEvent[]
+  campaign                       Campaign?                      @relation(fields: [organizationId, campaignId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_em_campaign")
+  organizationProviderConnection OrganizationProviderConnection @relation(fields: [organizationId, providerConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_em_connection")
+  campaignRecipient              CampaignRecipient?             @relation(fields: [organizationId, campaignRecipientId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_em_recipient")
+
+  @@unique([organizationId, id], map: "uq_email_messages_org_id")
+  @@index([organizationId, campaignId], map: "ix_em_campaign")
+  @@map("email_messages")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model EmailProvider {
+  id                              BigInt                           @id(map: "pk_email_providers") @default(autoincrement())
+  uniqueCode                      String                           @unique(map: "uq_email_providers_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  providerCode                    String                           @map("provider_code") @db.VarChar(50)
+  providerName                    String                           @map("provider_name") @db.VarChar(100)
+  providerType                    String                           @default("email") @map("provider_type") @db.VarChar(30)
+  apiSupported                    Boolean                          @default(true) @map("api_supported")
+  smtpSupported                   Boolean                          @default(false) @map("smtp_supported")
+  status                          String                           @default("planned") @db.VarChar(20)
+  createdBy                       BigInt?                          @map("created_by")
+  createdDate                     DateTime                         @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                      BigInt?                          @map("modified_by")
+  modifiedDate                    DateTime?                        @map("modified_date") @db.Timestamptz(6)
+  isDeleted                       Boolean                          @default(false) @map("is_deleted")
+  deletedBy                       BigInt?                          @map("deleted_by")
+  deletedDate                     DateTime?                        @map("deleted_date") @db.Timestamptz(6)
+  organizationProviderConnections OrganizationProviderConnection[]
+
+  @@map("email_providers")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model EmailSenderIdentity {
+  id                             BigInt                         @id(map: "pk_email_sender_identities") @default(autoincrement())
+  uniqueCode                     String                         @unique(map: "uq_email_sender_identities_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId                 BigInt                         @map("organization_id")
+  providerConnectionId           BigInt                         @map("provider_connection_id")
+  senderName                     String                         @map("sender_name") @db.VarChar(150)
+  senderEmail                    String                         @map("sender_email") @db.VarChar(320)
+  replyToEmail                   String?                        @map("reply_to_email") @db.VarChar(320)
+  domain                         String?                        @db.VarChar(255)
+  providerSenderId               String?                        @map("provider_sender_id") @db.VarChar(100)
+  verificationStatus             String                         @default("unverified") @map("verification_status") @db.VarChar(20)
+  isDefault                      Boolean                        @default(false) @map("is_default")
+  createdBy                      BigInt?                        @map("created_by")
+  createdDate                    DateTime                       @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                     BigInt?                        @map("modified_by")
+  modifiedDate                   DateTime?                      @map("modified_date") @db.Timestamptz(6)
+  isDeleted                      Boolean                        @default(false) @map("is_deleted")
+  deletedBy                      BigInt?                        @map("deleted_by")
+  deletedDate                    DateTime?                      @map("deleted_date") @db.Timestamptz(6)
+  campaigns                      Campaign[]
+  organizationProviderConnection OrganizationProviderConnection @relation(fields: [organizationId, providerConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_esi_connection")
+
+  @@unique([organizationId, id], map: "uq_email_sender_identities_org_id")
+  @@unique([organizationId, id, providerConnectionId], map: "uq_email_sender_identities_org_id_conn")
+  @@index([organizationId, providerConnectionId], map: "ix_esi_connection")
+  @@map("email_sender_identities")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model EmailSuppression {
+  id              BigInt       @id(map: "pk_email_suppressions") @default(autoincrement())
+  uniqueCode      String       @unique(map: "uq_email_suppressions_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId  BigInt       @map("organization_id")
+  email           String       @db.VarChar(320)
+  suppressionType String       @map("suppression_type") @db.VarChar(30)
+  reason          String?
+  source          String       @default("manual") @db.VarChar(30)
+  suppressedAt    DateTime     @default(now()) @map("suppressed_at") @db.Timestamptz(6)
+  createdBy       BigInt?      @map("created_by")
+  createdDate     DateTime     @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy      BigInt?      @map("modified_by")
+  modifiedDate    DateTime?    @map("modified_date") @db.Timestamptz(6)
+  isDeleted       Boolean      @default(false) @map("is_deleted")
+  deletedBy       BigInt?      @map("deleted_by")
+  deletedDate     DateTime?    @map("deleted_date") @db.Timestamptz(6)
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_esup_organization")
+
+  @@map("email_suppressions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model EmailTemplateVersion {
+  id                BigInt        @id(map: "pk_email_template_versions") @default(autoincrement())
+  uniqueCode        String        @unique(map: "uq_email_template_versions_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId    BigInt        @map("organization_id")
+  emailTemplateId   BigInt        @map("email_template_id")
+  versionNumber     Int           @map("version_number")
+  subject           String?       @db.VarChar(998)
+  htmlContent       String        @map("html_content")
+  plainTextContent  String?       @map("plain_text_content")
+  changeDescription String?       @map("change_description") @db.VarChar(500)
+  createdBy         BigInt?       @map("created_by")
+  createdDate       DateTime      @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy        BigInt?       @map("modified_by")
+  modifiedDate      DateTime?     @map("modified_date") @db.Timestamptz(6)
+  isDeleted         Boolean       @default(false) @map("is_deleted")
+  deletedBy         BigInt?       @map("deleted_by")
+  deletedDate       DateTime?     @map("deleted_date") @db.Timestamptz(6)
+  campaigns         Campaign[]
+  emailTemplate     EmailTemplate @relation(fields: [organizationId, emailTemplateId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_etv_template")
+
+  @@unique([emailTemplateId, versionNumber], map: "uq_email_template_versions_number")
+  @@unique([organizationId, id], map: "uq_email_template_versions_org_id")
+  @@index([organizationId, emailTemplateId], map: "ix_etv_template")
+  @@map("email_template_versions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model EmailTemplate {
+  id                    BigInt                 @id(map: "pk_email_templates") @default(autoincrement())
+  uniqueCode            String                 @unique(map: "uq_email_templates_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId        BigInt                 @map("organization_id")
+  templateName          String                 @map("template_name") @db.VarChar(200)
+  subject               String?                @db.VarChar(998)
+  htmlContent           String                 @default("") @map("html_content")
+  plainTextContent      String?                @map("plain_text_content")
+  category              String                 @default("marketing") @db.VarChar(30)
+  status                String                 @default("draft") @db.VarChar(20)
+  createdBy             BigInt?                @map("created_by")
+  createdDate           DateTime               @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy            BigInt?                @map("modified_by")
+  modifiedDate          DateTime?              @map("modified_date") @db.Timestamptz(6)
+  isDeleted             Boolean                @default(false) @map("is_deleted")
+  deletedBy             BigInt?                @map("deleted_by")
+  deletedDate           DateTime?              @map("deleted_date") @db.Timestamptz(6)
+  campaigns             Campaign[]
+  emailTemplateVersions EmailTemplateVersion[]
+  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_email_templates_organization")
+
+  @@unique([organizationId, id], map: "uq_email_templates_org_id")
+  @@map("email_templates")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model OrganizationMember {
+  id             BigInt       @id(map: "pk_organization_members") @default(autoincrement())
+  uniqueCode     String       @unique(map: "uq_organization_members_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId BigInt       @map("organization_id")
+  userId         BigInt       @map("user_id")
+  role           String       @default("member") @db.VarChar(20)
+  status         String       @default("active") @db.VarChar(20)
+  joinedAt       DateTime?    @map("joined_at") @db.Timestamptz(6)
+  createdBy      BigInt?      @map("created_by")
+  createdDate    DateTime     @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy     BigInt?      @map("modified_by")
+  modifiedDate   DateTime?    @map("modified_date") @db.Timestamptz(6)
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  deletedBy      BigInt?      @map("deleted_by")
+  deletedDate    DateTime?    @map("deleted_date") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_organization_members_organization")
+  user           User         @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_organization_members_user")
+
+  @@map("organization_members")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model OrganizationProviderConnection {
+  id                    BigInt                 @id(map: "pk_organization_provider_connections") @default(autoincrement())
+  uniqueCode            String                 @unique(map: "uq_organization_provider_connections_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId        BigInt                 @map("organization_id")
+  providerId            BigInt                 @map("provider_id")
+  connectionName        String                 @map("connection_name") @db.VarChar(150)
+  connectionMode        String                 @default("customer_owned") @map("connection_mode") @db.VarChar(30)
+  credentialsEncrypted  String?                @map("credentials_encrypted")
+  providerConfig        Json                   @default("{}") @map("provider_config")
+  isDefault             Boolean                @default(false) @map("is_default")
+  connectionStatus      String                 @default("pending") @map("connection_status") @db.VarChar(20)
+  verifiedAt            DateTime?              @map("verified_at") @db.Timestamptz(6)
+  createdBy             BigInt?                @map("created_by")
+  createdDate           DateTime               @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy            BigInt?                @map("modified_by")
+  modifiedDate          DateTime?              @map("modified_date") @db.Timestamptz(6)
+  isDeleted             Boolean                @default(false) @map("is_deleted")
+  deletedBy             BigInt?                @map("deleted_by")
+  deletedDate           DateTime?              @map("deleted_date") @db.Timestamptz(6)
+  campaigns             Campaign[]
+  emailMessages         EmailMessage[]
+  emailSenderIdentities EmailSenderIdentity[]
+  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_opc_organization")
+  emailProvider         EmailProvider          @relation(fields: [providerId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_opc_provider")
+  organizationUsage     OrganizationUsage[]
+  providerWebhookEvents ProviderWebhookEvent[]
+
+  @@unique([organizationId, id], map: "uq_organization_provider_connections_org_id")
+  @@index([providerId], map: "ix_opc_provider")
+  @@map("organization_provider_connections")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model OrganizationSubscription {
+  id                 BigInt           @id(map: "pk_organization_subscriptions") @default(autoincrement())
+  uniqueCode         String           @unique(map: "uq_organization_subscriptions_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId     BigInt           @map("organization_id")
+  subscriptionPlanId BigInt           @map("subscription_plan_id")
+  subscriptionStatus String           @default("active") @map("subscription_status") @db.VarChar(20)
+  billingCycle       String           @default("monthly") @map("billing_cycle") @db.VarChar(10)
+  startDate          DateTime         @default(now()) @map("start_date") @db.Timestamptz(6)
+  endDate            DateTime?        @map("end_date") @db.Timestamptz(6)
+  createdBy          BigInt?          @map("created_by")
+  createdDate        DateTime         @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy         BigInt?          @map("modified_by")
+  modifiedDate       DateTime?        @map("modified_date") @db.Timestamptz(6)
+  isDeleted          Boolean          @default(false) @map("is_deleted")
+  deletedBy          BigInt?          @map("deleted_by")
+  deletedDate        DateTime?        @map("deleted_date") @db.Timestamptz(6)
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_osub_organization")
+  subscriptionPlan   SubscriptionPlan @relation(fields: [subscriptionPlanId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_osub_plan")
+
+  @@index([subscriptionPlanId], map: "ix_osub_plan")
+  @@map("organization_subscriptions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model OrganizationUsage {
+  id                             BigInt                          @id(map: "pk_organization_usage") @default(autoincrement())
+  uniqueCode                     String                          @unique(map: "uq_organization_usage_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId                 BigInt                          @map("organization_id")
+  providerConnectionId           BigInt?                         @map("provider_connection_id")
+  usageType                      String                          @map("usage_type") @db.VarChar(30)
+  usageQuantity                  BigInt                          @default(0) @map("usage_quantity")
+  billingPeriodStart             DateTime                        @map("billing_period_start") @db.Timestamptz(6)
+  billingPeriodEnd               DateTime                        @map("billing_period_end") @db.Timestamptz(6)
+  createdBy                      BigInt?                         @map("created_by")
+  createdDate                    DateTime                        @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                     BigInt?                         @map("modified_by")
+  modifiedDate                   DateTime?                       @map("modified_date") @db.Timestamptz(6)
+  isDeleted                      Boolean                         @default(false) @map("is_deleted")
+  deletedBy                      BigInt?                         @map("deleted_by")
+  deletedDate                    DateTime?                       @map("deleted_date") @db.Timestamptz(6)
+  organizationProviderConnection OrganizationProviderConnection? @relation(fields: [organizationId, providerConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_ousage_connection")
+  organization                   Organization                    @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_ousage_organization")
+
+  @@index([organizationId, providerConnectionId], map: "ix_ousage_connection")
+  @@map("organization_usage")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Organization {
+  id                              BigInt                           @id(map: "pk_organizations") @default(autoincrement())
+  uniqueCode                      String                           @unique(map: "uq_organizations_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  name                            String                           @db.VarChar(200)
+  slug                            String                           @db.VarChar(100)
+  industry                        String?                          @db.VarChar(100)
+  website                         String?                          @db.VarChar(500)
+  country                         String?                          @db.VarChar(100)
+  timezone                        String                           @default("UTC") @db.VarChar(64)
+  status                          String                           @default("active") @db.VarChar(20)
+  createdBy                       BigInt?                          @map("created_by")
+  createdDate                     DateTime                         @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                      BigInt?                          @map("modified_by")
+  modifiedDate                    DateTime?                        @map("modified_date") @db.Timestamptz(6)
+  isDeleted                       Boolean                          @default(false) @map("is_deleted")
+  deletedBy                       BigInt?                          @map("deleted_by")
+  deletedDate                     DateTime?                        @map("deleted_date") @db.Timestamptz(6)
+  campaigns                       Campaign[]
+  contactLists                    ContactList[]
+  contactTags                     ContactTag[]
+  contacts                        Contact[]
+  emailSuppressions               EmailSuppression[]
+  emailTemplates                  EmailTemplate[]
+  organizationMembers             OrganizationMember[]
+  organizationProviderConnections OrganizationProviderConnection[]
+  organizationSubscriptions       OrganizationSubscription[]
+  organizationUsage               OrganizationUsage[]
+
+  @@map("organizations")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ProviderWebhookEvent {
+  id                             BigInt                         @id(map: "pk_provider_webhook_events") @default(autoincrement())
+  uniqueCode                     String                         @unique(map: "uq_provider_webhook_events_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId                 BigInt                         @map("organization_id")
+  providerConnectionId           BigInt                         @map("provider_connection_id")
+  providerEventId                String                         @map("provider_event_id") @db.VarChar(255)
+  eventType                      String                         @map("event_type") @db.VarChar(50)
+  payload                        Json
+  verificationMethod             String                         @default("none") @map("verification_method") @db.VarChar(20)
+  signatureVerified              Boolean                        @default(false) @map("signature_verified")
+  processingStatus               String                         @default("received") @map("processing_status") @db.VarChar(20)
+  processingAttempts             Int                            @default(0) @map("processing_attempts")
+  errorMessage                   String?                        @map("error_message")
+  receivedAt                     DateTime                       @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt                    DateTime?                      @map("processed_at") @db.Timestamptz(6)
+  createdBy                      BigInt?                        @map("created_by")
+  createdDate                    DateTime                       @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                     BigInt?                        @map("modified_by")
+  modifiedDate                   DateTime?                      @map("modified_date") @db.Timestamptz(6)
+  isDeleted                      Boolean                        @default(false) @map("is_deleted")
+  deletedBy                      BigInt?                        @map("deleted_by")
+  deletedDate                    DateTime?                      @map("deleted_date") @db.Timestamptz(6)
+  organizationProviderConnection OrganizationProviderConnection @relation(fields: [organizationId, providerConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_pwe_connection")
+
+  @@index([organizationId, providerConnectionId, receivedAt(sort: Desc)], map: "ix_pwe_connection")
+  @@map("provider_webhook_events")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model RolePermission {
+  id               BigInt           @id(map: "pk_role_permissions") @default(autoincrement())
+  uniqueCode       String           @unique(map: "uq_role_permissions_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  roleId           BigInt           @map("role_id")
+  permissionId     BigInt           @map("permission_id")
+  createdBy        BigInt?          @map("created_by")
+  createdDate      DateTime         @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy       BigInt?          @map("modified_by")
+  modifiedDate     DateTime?        @map("modified_date") @db.Timestamptz(6)
+  isDeleted        Boolean          @default(false) @map("is_deleted")
+  deletedBy        BigInt?          @map("deleted_by")
+  deletedDate      DateTime?        @map("deleted_date") @db.Timestamptz(6)
+  systemPermission SystemPermission @relation(fields: [permissionId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_rp_permission")
+  systemRole       SystemRole       @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_rp_role")
+
+  @@index([permissionId], map: "ix_rp_permission")
+  @@map("role_permissions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model SubscriptionPlan {
+  id                        BigInt                     @id(map: "pk_subscription_plans") @default(autoincrement())
+  uniqueCode                String                     @unique(map: "uq_subscription_plans_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  planName                  String                     @map("plan_name") @db.VarChar(100)
+  monthlyPrice              Decimal                    @default(0) @map("monthly_price") @db.Decimal(12, 2)
+  yearlyPrice               Decimal                    @default(0) @map("yearly_price") @db.Decimal(12, 2)
+  currency                  String                     @default("INR") @db.VarChar(3)
+  emailLimit                BigInt?                    @map("email_limit")
+  contactLimit              BigInt?                    @map("contact_limit")
+  userLimit                 Int?                       @map("user_limit")
+  features                  Json                       @default("{}")
+  status                    String                     @default("active") @db.VarChar(20)
+  createdBy                 BigInt?                    @map("created_by")
+  createdDate               DateTime                   @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy                BigInt?                    @map("modified_by")
+  modifiedDate              DateTime?                  @map("modified_date") @db.Timestamptz(6)
+  isDeleted                 Boolean                    @default(false) @map("is_deleted")
+  deletedBy                 BigInt?                    @map("deleted_by")
+  deletedDate               DateTime?                  @map("deleted_date") @db.Timestamptz(6)
+  organizationSubscriptions OrganizationSubscription[]
+
+  @@map("subscription_plans")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model SystemCodeSequence {
+  id            BigInt    @id(map: "pk_system_code_sequences") @default(autoincrement())
+  entityName    String    @unique(map: "uq_system_code_sequences_entity_name") @map("entity_name") @db.VarChar(100)
+  codePrefix    String    @unique(map: "uq_system_code_sequences_code_prefix") @map("code_prefix") @db.VarChar(20)
+  currentNumber BigInt    @default(0) @map("current_number")
+  numberLength  Int       @default(4) @map("number_length")
+  createdBy     BigInt?   @map("created_by")
+  createdDate   DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy    BigInt?   @map("modified_by")
+  modifiedDate  DateTime? @map("modified_date") @db.Timestamptz(6)
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  deletedBy     BigInt?   @map("deleted_by")
+  deletedDate   DateTime? @map("deleted_date") @db.Timestamptz(6)
+
+  @@map("system_code_sequences")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model SystemPermission {
+  id              BigInt           @id(map: "pk_system_permissions") @default(autoincrement())
+  uniqueCode      String           @unique(map: "uq_system_permissions_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  permissionCode  String           @map("permission_code") @db.VarChar(100)
+  permissionName  String           @map("permission_name") @db.VarChar(150)
+  description     String?
+  createdBy       BigInt?          @map("created_by")
+  createdDate     DateTime         @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy      BigInt?          @map("modified_by")
+  modifiedDate    DateTime?        @map("modified_date") @db.Timestamptz(6)
+  isDeleted       Boolean          @default(false) @map("is_deleted")
+  deletedBy       BigInt?          @map("deleted_by")
+  deletedDate     DateTime?        @map("deleted_date") @db.Timestamptz(6)
+  rolePermissions RolePermission[]
+
+  @@map("system_permissions")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model SystemRole {
+  id              BigInt           @id(map: "pk_system_roles") @default(autoincrement())
+  uniqueCode      String           @unique(map: "uq_system_roles_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  roleName        String           @map("role_name") @db.VarChar(50)
+  description     String?
+  createdBy       BigInt?          @map("created_by")
+  createdDate     DateTime         @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy      BigInt?          @map("modified_by")
+  modifiedDate    DateTime?        @map("modified_date") @db.Timestamptz(6)
+  isDeleted       Boolean          @default(false) @map("is_deleted")
+  deletedBy       BigInt?          @map("deleted_by")
+  deletedDate     DateTime?        @map("deleted_date") @db.Timestamptz(6)
+  rolePermissions RolePermission[]
+
+  @@map("system_roles")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model User {
+  id                  BigInt               @id(map: "pk_users") @default(autoincrement())
+  uniqueCode          String               @unique(map: "uq_users_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  firstName           String               @map("first_name") @db.VarChar(100)
+  lastName            String?              @map("last_name") @db.VarChar(100)
+  email               String               @db.VarChar(320)
+  passwordHash        String               @map("password_hash") @db.VarChar(255)
+  profileImage        String?              @map("profile_image") @db.VarChar(500)
+  emailVerified       Boolean              @default(false) @map("email_verified")
+  accountStatus       String               @default("pending") @map("account_status") @db.VarChar(20)
+  lastLoginAt         DateTime?            @map("last_login_at") @db.Timestamptz(6)
+  passwordChangedAt   DateTime?            @map("password_changed_at") @db.Timestamptz(6)
+  createdBy           BigInt?              @map("created_by")
+  createdDate         DateTime             @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy          BigInt?              @map("modified_by")
+  modifiedDate        DateTime?            @map("modified_date") @db.Timestamptz(6)
+  isDeleted           Boolean              @default(false) @map("is_deleted")
+  deletedBy           BigInt?              @map("deleted_by")
+  deletedDate         DateTime?            @map("deleted_date") @db.Timestamptz(6)
+  organizationMembers OrganizationMember[]
+
+  @@map("users")
 }

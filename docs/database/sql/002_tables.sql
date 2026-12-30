@@ -20,6 +20,7 @@ CREATE TABLE users (                                                   -- 1
     email_verified   BOOLEAN      NOT NULL DEFAULT FALSE,
     account_status   VARCHAR(20)  NOT NULL DEFAULT 'pending',
     last_login_at    TIMESTAMPTZ,
+    password_changed_at TIMESTAMPTZ,                 -- tokens issued before this are rejected
     created_by BIGINT,
     created_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified_by BIGINT,
@@ -455,7 +456,7 @@ CREATE TABLE campaigns (                                               -- 16
             AND email_template_id IS NOT NULL))
 );
 
-CREATE TABLE campaign_schedules (                                      -- 18
+CREATE TABLE campaign_schedules (                                      -- 18 (created before batches/recipients for FK order of batch is irrelevant)
     id               BIGINT GENERATED ALWAYS AS IDENTITY,
     unique_code      VARCHAR(30)  NOT NULL,
     organization_id  BIGINT NOT NULL,

@@ -43,8 +43,8 @@ Dependency order of creation inside 002: users → organizations → organizatio
 
 Nothing in the mandatory standards was simplified. The following are **additions or interpretations** — please confirm or reject each.
 
-1. **Stack mismatch (flag only).** The brief names Express + Material UI; the repository already uses NestJS 11 (Prisma 7) and Mantine 9. Nothing was changed. Recommendation: keep NestJS/Mantine (the adapter layer maps naturally to Nest providers). The brief's other items (PostgreSQL, React + Vite, Prisma) match.
-2. **Prisma vs raw SQL.** These scripts rely on triggers, partial/expression indexes and composite FKs that Prisma's schema language cannot fully express. Recommendation: ship them as Prisma *custom SQL migrations* and use Prisma only for typed queries (`prisma db pull`). This replaces the current `users`/`contacts` baseline (Int ids, different columns) – **requires your approval before I touch `backend/prisma`**.
+1. **Stack — decided: NestJS + Mantine.** The brief names Express + Material UI; the repository already uses NestJS 11 (Prisma 7) and Mantine 9. Nothing was changed. Recommendation: keep NestJS/Mantine (the adapter layer maps naturally to Nest providers). The brief's other items (PostgreSQL, React + Vite, Prisma) match.
+2. **Prisma vs raw SQL — decided.** The scripts rely on triggers, partial/expression indexes and composite FKs that Prisma's schema language cannot express, so the schema is SQL-first: `backend/prisma/migrations/20261230180000_foundation` is 001–006 concatenated, and `schema.prisma` is pulled from it (camelCase models) only for the typed client. The old test-only baseline was replaced (approved: the previous database was test data).
 3. **Audit column names.** Used the brief's `created_date / modified_date / deleted_date`, not the general guideline's `created_at / updated_at`.
 4. **Extra table `system_code_sequences`** is the 32nd table (the brief's 31 + the registry itself); it has no `unique_code`.
 5. **Extra columns** (each justified, all nullable/defaulted):
@@ -61,7 +61,7 @@ Nothing in the mandatory standards was simplified. The following are **additions
 8. **Spec gaps I did not fill (no tables added without approval):** CSV/Excel import tracking (suggest `contact_import_jobs` + `contact_import_rows`), saved dynamic segments (suggest `contact_segments`; today segmentation = JSONB `custom_fields` + tags + lists + country queries), unsubscribe token storage, campaign A/B variants, and an audit-history table of field changes. Say which you want in phase 1.
 9. **Seeded plans are placeholders** (Free/Starter, zero price) — real pricing needed.
 10. **`organization_members.role`** is a CHECK (owner/admin/manager/member) as the brief says; `system_roles` / `role_permissions` hold the permission matrix by the same names but are not FK-linked, to avoid circularity. Alternative: FK the column to `system_roles.role_name`.
-11. **Audit actor columns have no FK to `users`** (system/bootstrap/webhook writes legitimately have no user, and 32×3 FKs would slow writes). Backend sets the actor; NULL = system.
+11. **`users.password_changed_at` was added** (tokens issued before a password change are revoked). **Audit actor columns have no FK to `users`** (system/bootstrap/webhook writes legitimately have no user, and 32×3 FKs would slow writes). Backend sets the actor; NULL = system.
 12. **Subscription `start_date`/`end_date` are `TIMESTAMPTZ`** (rule 9 over the word "date"); `statistic_date` is a `DATE` (a calendar day).
 13. **Growth note:** `email_events` and `provider_webhook_events` will be the largest tables; plan monthly range partitioning (needs the partition key in the PK) and payload retention when volume justifies it.
 
