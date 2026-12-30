@@ -155,6 +155,7 @@ suite('Brevo integration', () => {
       t,
     );
     expect(bad.status).toBe(400);
+    expect(bad.body.message).toContain('Key not found');
 
     const created = await call(
       'POST',
