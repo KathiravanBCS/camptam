@@ -1,0 +1,35 @@
+# compiled output
+/dist
+/node_modules
+/build
+
+# generated Prisma Client
+/src/generated
+
+# environment
+.env
+.env.*
+!.env.example
+
+# logs
+logs
+*.log
+npm-debug.log*
+
+# tests
+/coverage
+/.nyc_output
+
+# editors and OS
+.idea
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.DS_Store
+
+# temp
+.temp
+.tmp
+*.tsbuildinfo

@@ -1,0 +1,30 @@
+# Render Blueprint: the API on Render's free web service (Singapore, next to a Neon database).
+# Values marked `sync: false` are secrets: Render asks for them when the Blueprint is first applied.
+services:
+  - type: web
+    name: camptam-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: backend
+    # --include=dev: the build needs the Nest CLI and TypeScript (dev dependencies).
+    # `npm ci` runs `prisma generate` through the postinstall script.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: JWT_EXPIRES_IN_SECONDS
+        value: "86400"
+      # The website address(es) allowed to call the API, comma-separated.
+      - key: CORS_ORIGINS
+        sync: false
+      # The Neon POOLED connection string (host contains "-pooler").
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      # Do not set PORT: Render sets it and the API reads it.

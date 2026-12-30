@@ -1,0 +1,55 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [citext]
+}
+
+/// A person who signs in: a business owner, a team member or a platform super admin.
+model User {
+  id                Int       @id(map: "pk_users") @default(autoincrement())
+  name              String    @db.VarChar(150)
+  email             String    @db.Citext
+  passwordHash      String    @map("password_hash") @db.VarChar(255)
+  /// SUPER_ADMIN, OWNER or MEMBER (see src/common/constants/user-roles.ts).
+  role              String    @default("OWNER") @db.VarChar(20)
+  isActive          Boolean   @default(true) @map("is_active")
+  isDeleted         Boolean   @default(false) @map("is_deleted")
+  /// Tokens issued before this moment are rejected.
+  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contacts Contact[]
+
+  @@unique([email], map: "uq_users_email")
+  @@map("users")
+}
+
+/// Someone a business sends campaigns to.
+model Contact {
+  id        Int      @id(map: "pk_contacts") @default(autoincrement())
+  ownerId   Int      @map("owner_id")
+  email     String   @db.Citext
+  name      String?  @db.VarChar(150)
+  phone     String?  @db.VarChar(20)
+  city      String?  @db.VarChar(100)
+  /// Preferred language for campaigns: "ta" (Tamil) or "en" (English).
+  language  String   @default("ta") @db.VarChar(5)
+  /// SUBSCRIBED, UNSUBSCRIBED or BOUNCED.
+  status    String   @default("SUBSCRIBED") @db.VarChar(20)
+  tags      String[] @default([]) @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade, map: "fk_contacts_owner")
+
+  @@unique([ownerId, email], map: "uq_contacts_owner_email")
+  @@index([ownerId, createdAt], map: "ix_contacts_owner_created")
+  @@map("contacts")
+}
