@@ -175,6 +175,20 @@ describe('BrevoAdapter', () => {
     expect(errors[2].message).toBe('sender not valid');
   });
 
+  it('keeps Brevo’s reason and code, such as an unauthorised IP', async () => {
+    const message =
+      'We have detected you are using an unrecognised IP address 1.2.3.4.';
+    const adapter = new BrevoAdapter('https://brevo.test/v3', () =>
+      reply(401, { code: 'unauthorized', message }),
+    );
+
+    await expect(adapter.verifyCredentials(credentials)).rejects.toMatchObject({
+      status: 401,
+      code: 'unauthorized',
+      message,
+    });
+  });
+
   it('turns a network failure into a retryable error', async () => {
     const adapter = new BrevoAdapter('https://brevo.test/v3', () =>
       Promise.reject(new Error('boom')),

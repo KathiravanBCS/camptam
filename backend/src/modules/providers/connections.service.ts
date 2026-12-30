@@ -3,6 +3,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request';
@@ -34,13 +35,30 @@ type Row = Prisma.OrganizationProviderConnectionGetPayload<{
   include: typeof connectionInclude;
 }>;
 
-/** Turns a rejected key into a message the user can act on. */
+/** Brevo blocks calls from addresses that are not on its authorised IP list, with a 401 like a bad key. */
+const ipBlockHint =
+  ' Brevo only accepts calls from authorised IP addresses: add this server’s address, or turn IP blocking off, at https://app.brevo.com/security/authorised_ips.';
+
+const logger = new Logger('ProviderConnection');
+
+/** Turns a failed provider call into a message the user can act on, with the provider's own reason. */
 function rejection(error: unknown): never {
   if (error instanceof ProviderError) {
+    // Only the status, code and the provider's message are logged, never the key.
+    logger.warn(
+      `Provider call failed: ${error.status} ${error.code ?? ''} ${error.message}`,
+    );
+
+    if (error.status === 401 || error.status === 403) {
+      const ip = /\bip\b|authorised|authorized/i.test(error.message);
+
+      throw new BadRequestException(
+        `Brevo refused the request (${error.status}): ${error.message}.${ip ? ipBlockHint : ''}`,
+      );
+    }
+
     throw new BadRequestException(
-      error.status === 401 || error.status === 403
-        ? 'The provider rejected this API key'
-        : `The provider could not be reached: ${error.message}`,
+      `The provider could not be reached or answered with an error (${error.status}): ${error.message}`,
     );
   }
 

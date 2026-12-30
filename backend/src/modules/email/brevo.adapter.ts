@@ -297,6 +297,9 @@ export class BrevoAdapter implements EmailProviderAdapter {
         response.status === 429 && reset > 0
           ? Math.min(reset * 1000, 60_000)
           : undefined,
+        typeof parsed === 'object' && parsed !== null
+          ? asString((parsed as Json).code)
+          : undefined,
       );
     }
 

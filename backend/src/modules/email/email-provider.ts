@@ -56,6 +56,8 @@ export class ProviderError extends Error {
     readonly status: number,
     readonly retryable: boolean,
     readonly retryAfterMs?: number,
+    /** The provider's own error code, e.g. Brevo's "unauthorized". */
+    readonly code?: string,
   ) {
     super(message);
   }
