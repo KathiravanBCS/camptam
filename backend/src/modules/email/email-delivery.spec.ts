@@ -83,7 +83,7 @@ describe('SecretBoxService', () => {
     const [v, iv, tag, data] = box.encrypt('hello').split('.');
 
     expect(() =>
-      box.decrypt([v, iv, tag, `A${data!.slice(1)}`].join('.')),
+      box.decrypt([v, iv, tag, `A${data.slice(1)}`].join('.')),
     ).toThrow();
   });
 
@@ -142,8 +142,9 @@ describe('BrevoAdapter', () => {
       reply(400, { message: 'sender not valid' }),
       reply(401, { message: 'Key not found' }),
     ];
-    const adapter = new BrevoAdapter('https://brevo.test/v3', (() =>
-      responses.shift()!) as never);
+    const adapter = new BrevoAdapter('https://brevo.test/v3', () =>
+      responses.shift()!,
+    );
     const msg = {
       from: { name: 'a', email: 'a@x.in' },
       to: { email: 'b@x.in' },
@@ -151,13 +152,18 @@ describe('BrevoAdapter', () => {
       html: 'h',
       headers: {},
     };
-    const errors = await Promise.all(
-      [1, 2, 3, 4].map(() =>
-        adapter
-          .send(credentials, msg)
-          .catch((e: unknown) => e as ProviderError),
-      ),
-    );
+    const failure = async () => {
+      try {
+        await adapter.send(credentials, msg);
+      } catch (error) {
+        return error as ProviderError;
+      }
+
+      throw new Error('expected the send to fail');
+    };
+    const errors: ProviderError[] = [];
+
+    for (let i = 0; i < 4; i += 1) errors.push(await failure());
 
     expect(errors.map((e) => [e.status, e.retryable])).toEqual([
       [429, true],
@@ -165,13 +171,14 @@ describe('BrevoAdapter', () => {
       [400, false],
       [401, false],
     ]);
-    expect(errors[0]!.retryAfterMs).toBe(2000);
-    expect(errors[2]!.message).toBe('sender not valid');
+    expect(errors[0].retryAfterMs).toBe(2000);
+    expect(errors[2].message).toBe('sender not valid');
   });
 
   it('turns a network failure into a retryable error', async () => {
-    const adapter = new BrevoAdapter('https://brevo.test/v3', (() =>
-      Promise.reject(new Error('boom'))) as never);
+    const adapter = new BrevoAdapter('https://brevo.test/v3', () =>
+      Promise.reject(new Error('boom')),
+    );
 
     await expect(adapter.verifyCredentials(credentials)).rejects.toMatchObject({
       retryable: true,
@@ -240,11 +247,11 @@ describe('BrevoAdapter', () => {
         ['unsubscribed', undefined],
         ['clicked', undefined],
       ]);
-      expect(events[0]!.providerMessageId).toBe('m1@relay');
-      expect(events[0]!.occurredAt.toISOString()).toBe(
+      expect(events[0].providerMessageId).toBe('m1@relay');
+      expect(events[0].occurredAt.toISOString()).toBe(
         new Date(1_767_000_000_000).toISOString(),
       );
-      expect(events[1]!.reason).toBe('mailbox does not exist');
+      expect(events[1].reason).toBe('mailbox does not exist');
     });
 
     it('builds the same event id for a repeated event and different ones otherwise', () => {
@@ -266,9 +273,9 @@ describe('BrevoAdapter', () => {
         link: 'https://b',
       });
 
-      expect(a!.providerEventId).toBe(b!.providerEventId);
-      expect(new Set([a, c, d, e].map((x) => x!.providerEventId)).size).toBe(4);
-      expect(a!.providerEventId).toBe(
+      expect(a.providerEventId).toBe(b.providerEventId);
+      expect(new Set([a, c, d, e].map((x) => x.providerEventId)).size).toBe(4);
+      expect(a.providerEventId).toBe(
         brevoEventKey('m1@relay', 'delivered', 1_767_000_000_000, undefined),
       );
       expect(normalizeMessageId(' <x@y> ')).toBe('x@y');

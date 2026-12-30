@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment -- test helper parses JSON replies */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment -- test helper parses JSON replies */
 import { ValidationPipe } from '@nestjs/common';
 import {
   FastifyAdapter,
@@ -30,7 +30,7 @@ suite('Brevo integration', () => {
     failNextSends: 0,
   };
 
-  const fakeFetch = (async (input: string, init: RequestInit) => {
+  const handle = (input: string, init: RequestInit): Response => {
     const path = new URL(input).pathname.replace('/v3', '');
     const json = (status: number, body: unknown) =>
       new Response(JSON.stringify(body), { status });
@@ -63,7 +63,9 @@ suite('Brevo integration', () => {
     }
 
     return json(404, { message: 'unexpected' });
-  }) as unknown as typeof fetch;
+  };
+  const fakeFetch = ((input: string, init: RequestInit) =>
+    Promise.resolve(handle(input, init))) as unknown as typeof fetch;
 
   const call = async (
     method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
@@ -232,7 +234,7 @@ suite('Brevo integration', () => {
           await call(
             'POST',
             '/contacts',
-            { email, firstName: email[0]!.toUpperCase() },
+            { email, firstName: email[0].toUpperCase() },
             t,
           )
         ).status,
@@ -317,7 +319,9 @@ suite('Brevo integration', () => {
       'List-Unsubscribe=One-Click',
     );
     expect(brevo.sent[0].htmlContent).toContain('/unsubscribe/');
-    expect(brevo.sent.map((s) => s.to[0].email)).not.toContain('blocked@x.in');
+    expect(
+      brevo.sent.map((s): string => s.to[0].email as string),
+    ).not.toContain('blocked@x.in');
 
     // sending again does nothing: nothing is sent twice
     await worker.processCampaign(campaignId);
