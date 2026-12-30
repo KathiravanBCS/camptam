@@ -18,7 +18,13 @@ export function SendCampaignModal({ campaign, onClose }: SendCampaignModalProps)
   const [later, setLater] = useState(false);
   const [when, setWhen] = useState<string | null>(null);
 
-  const ready = campaign.subject && campaign.emailTemplateId && campaign.senderIdentityId;
+  const missing = [
+    !campaign.subject && 'a subject',
+    !campaign.emailTemplateId && 'a template',
+    !campaign.providerConnectionId && 'a provider connection',
+    !campaign.senderIdentityId && 'a verified sender',
+  ].filter(Boolean);
+  const ready = missing.length === 0;
   const whenDate = when ? new Date(when) : null;
   const [tooSoon, setTooSoon] = useState(false);
   const missingList = audience === 'list' && !listId;
@@ -28,7 +34,7 @@ export function SendCampaignModal({ campaign, onClose }: SendCampaignModalProps)
       <Stack gap="sm">
         {!ready && (
           <Alert color="yellow">
-            Edit the campaign first: it needs a subject, a template and a verified sender.
+            This campaign cannot be sent yet. Edit it and add {missing.join(', ')}.
           </Alert>
         )}
         <Radio.Group

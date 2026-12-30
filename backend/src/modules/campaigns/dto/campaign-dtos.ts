@@ -198,6 +198,13 @@ export class RecipientResponseDto {
   @ApiProperty({ nullable: true, type: Date }) openedAt!: Date | null;
   @ApiProperty({ nullable: true, type: Date }) clickedAt!: Date | null;
   @ApiProperty({ nullable: true, type: Date }) bouncedAt!: Date | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'Why the provider did not take this email (failed recipients).',
+  })
+  failureReason!: string | null;
 }
 
 export class RecipientListResponseDto {

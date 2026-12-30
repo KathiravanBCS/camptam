@@ -310,6 +310,14 @@ suite('Brevo integration', () => {
       failed: 1,
       suppressed: 1,
     });
+    const failedList = await call(
+      'GET',
+      `/campaigns/${campaignId}/recipients?status=failed`,
+      undefined,
+      t,
+    );
+    expect(failedList.body.total).toBe(1);
+    expect(failedList.body.items[0].failureReason).toEqual(expect.any(String));
     expect(brevo.sent).toHaveLength(2);
     expect(brevo.sent[0]).toMatchObject({ sender: { email: 'hello@shop.in' } });
     expect(brevo.sent[0].subject).toMatch(/^Offer for [ABC]$/);

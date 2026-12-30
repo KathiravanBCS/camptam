@@ -414,6 +414,10 @@ export class CampaignsService {
       this.prisma.campaignRecipient.count({ where }),
     ]);
 
+    const failures = await this.failureReasons(
+      rows.filter((r) => r.recipientStatus === 'failed').map((r) => r.id),
+    );
+
     return {
       items: rows.map((r) => ({
         id: toNumber(r.id),
@@ -425,11 +429,44 @@ export class CampaignsService {
         openedAt: r.openedAt,
         clickedAt: r.clickedAt,
         bouncedAt: r.bouncedAt,
+        failureReason: failures.get(r.id) ?? null,
       })),
       total,
       page: query.page,
       pageSize: query.pageSize,
     };
+  }
+
+  /** The provider's reason for each failed recipient, from the "failed" event the worker saved. */
+  private async failureReasons(recipientIds: bigint[]) {
+    const reasons = new Map<bigint, string>();
+
+    if (recipientIds.length === 0) return reasons;
+
+    const messages = await this.prisma.emailMessage.findMany({
+      where: { campaignRecipientId: { in: recipientIds }, isDeleted: false },
+      select: {
+        campaignRecipientId: true,
+        emailEvents: {
+          where: { eventType: 'failed' },
+          orderBy: { id: 'desc' },
+          take: 1,
+          select: { eventData: true },
+        },
+      },
+    });
+
+    for (const message of messages) {
+      const data = message.emailEvents[0]?.eventData as {
+        reason?: unknown;
+      } | null;
+
+      if (message.campaignRecipientId && typeof data?.reason === 'string') {
+        reasons.set(message.campaignRecipientId, data.reason);
+      }
+    }
+
+    return reasons;
   }
 
   private async transition(

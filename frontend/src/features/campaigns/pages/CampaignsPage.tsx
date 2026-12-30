@@ -279,7 +279,18 @@ export function CampaignsPage() {
       {form && <CampaignFormModal campaign={form.campaign} onClose={() => setForm(null)} />}
       {sending && <SendCampaignModal campaign={sending} onClose={() => setSending(null)} />}
       {viewing !== null && (
-        <CampaignDetailDrawer campaignId={viewing} onClose={() => setViewing(null)} />
+        <CampaignDetailDrawer
+          campaignId={viewing}
+          onClose={() => setViewing(null)}
+          onSend={
+            canEdit
+              ? (campaign) => {
+                  setViewing(null);
+                  setSending(campaign);
+                }
+              : undefined
+          }
+        />
       )}
       {toCancel && (
         <ConfirmDialog

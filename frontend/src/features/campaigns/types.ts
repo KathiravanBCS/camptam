@@ -93,6 +93,7 @@ export interface CampaignRecipient {
   openedAt: string | null;
   clickedAt: string | null;
   bouncedAt: string | null;
+  failureReason: string | null;
 }
 
 export interface RecipientsQuery {

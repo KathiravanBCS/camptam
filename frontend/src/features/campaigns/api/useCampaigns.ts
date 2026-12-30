@@ -72,8 +72,8 @@ export const useCreateCampaign = () => {
       refresh();
       notifications.show({
         color: 'teal',
-        title: 'Campaign created',
-        message: campaign.campaignName,
+        title: 'Draft created, nothing sent yet',
+        message: `"${campaign.campaignName}" is a draft. Open its menu and choose Send to email it.`,
       });
     },
     onError: fail('Could not create the campaign'),
@@ -90,8 +90,8 @@ export const useUpdateCampaign = () => {
       refresh();
       notifications.show({
         color: 'teal',
-        title: 'Campaign saved',
-        message: campaign.campaignName,
+        title: 'Draft saved, nothing sent yet',
+        message: `"${campaign.campaignName}" is still a draft. Open its menu and choose Send to email it.`,
       });
     },
     onError: fail('Could not save the campaign'),
