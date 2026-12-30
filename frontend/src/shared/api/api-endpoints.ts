@@ -23,4 +23,25 @@ export const apiEndpoints = {
     list: '/templates',
     template: (id: number) => `/templates/${id}`,
   },
+  campaigns: {
+    list: '/campaigns',
+    campaign: (id: number) => `/campaigns/${id}`,
+    recipients: (id: number) => `/campaigns/${id}/recipients`,
+    action: (id: number, action: 'send' | 'pause' | 'resume' | 'cancel') =>
+      `/campaigns/${id}/${action}`,
+  },
+  contactLists: {
+    list: '/contact-lists',
+  },
+  providers: {
+    connections: '/provider-connections',
+    connection: (id: number) => `/provider-connections/${id}`,
+    verify: (id: number) => `/provider-connections/${id}/verify`,
+    registerWebhook: (id: number) => `/provider-connections/${id}/webhook/register`,
+    rotateSecret: (id: number) => `/provider-connections/${id}/webhook/rotate-secret`,
+    senders: '/sender-identities',
+    sender: (id: number) => `/sender-identities/${id}`,
+    validateSender: (id: number) => `/sender-identities/${id}/validate`,
+    refreshSender: (id: number) => `/sender-identities/${id}/refresh`,
+  },
 } as const;

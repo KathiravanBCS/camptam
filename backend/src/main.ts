@@ -59,6 +59,14 @@ async function bootstrap() {
     .addTag('Users', 'Your own profile')
     .addTag('Organizations', 'The current organization and its members')
     .addTag('Contacts', 'The people a business sends campaigns to')
+    .addTag('Templates', 'Reusable email content')
+    .addTag(
+      'Email providers',
+      'Provider connections (Brevo) and verified sender addresses',
+    )
+    .addTag('Campaigns', 'Create, send, schedule and follow campaigns')
+    .addTag('Webhooks', 'Delivery events pushed by the email provider')
+    .addTag('Unsubscribe', 'The public link in every email')
     .addTag('Health', 'Service status')
     .build();
   SwaggerModule.setup(

@@ -37,6 +37,9 @@ Do not use `prisma migrate dev`. The design is in `docs/database/`.
 | --- | --- | --- |
 | `CORS_ORIGINS` | yes | Comma-separated website origins, for example `http://localhost:3030` |
 | `JWT_SECRET` | yes | At least 32 random characters (the API refuses to start otherwise) |
+| `CREDENTIALS_ENCRYPTION_KEY` | production | At least 32 random characters. Encrypts provider API keys, signs unsubscribe links. Never change it once keys are stored |
+| `PUBLIC_API_URL` | production | Public address of the API including `/api` (unsubscribe links, webhook URL) |
+| `CAMPAIGN_WORKER_DISABLED` | no | `true` stops this instance from sending campaigns |
 | `JWT_EXPIRES_IN_SECONDS` | no | Token life, default `86400` |
 | `DATABASE_URL` | yes | Pooled PostgreSQL string; `sslmode` must be `require` or stricter in production |
 | `DIRECT_URL` | for migrations | Direct (non-pooled) string |

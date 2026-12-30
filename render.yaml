@@ -34,4 +34,11 @@ services:
       # At least 32 random characters.
       - key: JWT_SECRET
         sync: false
+      # At least 32 random characters. Encrypts the provider API keys and signs unsubscribe links:
+      # keep it forever (changing it makes stored keys unreadable and old unsubscribe links invalid).
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        sync: false
+      # Where the internet reaches this API, with /api (used in unsubscribe links and the Brevo webhook URL).
+      - key: PUBLIC_API_URL
+        value: https://camptam-api.kathiravanvittobha.com/api
       # Do not set PORT: Render sets it and the API reads it.
