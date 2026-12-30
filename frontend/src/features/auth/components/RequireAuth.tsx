@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router';
 import { PageLoader } from '@/components/PageLoader';
 import { QueryErrorAlert } from '@/components/QueryErrorAlert';
 import { Center } from '@mantine/core';
-import { useCurrentUser } from '@/features/auth/api/useCurrentUser';
+import { useSession } from '@/features/auth/api/useSession';
 import { useAuthStore } from '@/shared/api/authStore';
 
 /**
@@ -13,7 +13,7 @@ import { useAuthStore } from '@/shared/api/authStore';
 export function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
   const accessToken = useAuthStore((state) => state.accessToken);
-  const currentUser = useCurrentUser();
+  const currentUser = useSession();
 
   if (!accessToken) {
     const redirect = new URLSearchParams({ redirect: location.pathname + location.search });

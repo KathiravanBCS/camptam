@@ -12,18 +12,18 @@ describe('readContactsQuery', () => {
     assert.deepEqual(readContactsQuery(new URLSearchParams()), {
       ...defaultContactsQuery,
       q: undefined,
-      status: undefined,
+      contactStatus: undefined,
     });
   });
 
   it('reads valid values', () => {
     const query = readContactsQuery(
-      new URLSearchParams('q=madurai&status=BOUNCED&sort=name&order=asc&page=3&pageSize=50'),
+      new URLSearchParams('q=madurai&status=bounced&sort=firstName&order=asc&page=3&pageSize=50'),
     );
     assert.deepEqual(query, {
       q: 'madurai',
-      status: 'BOUNCED',
-      sort: 'name',
+      contactStatus: 'bounced',
+      sort: 'firstName',
       order: 'asc',
       page: 3,
       pageSize: 50,
@@ -34,8 +34,8 @@ describe('readContactsQuery', () => {
     const query = readContactsQuery(
       new URLSearchParams('status=NOPE&sort=password&order=up&page=1e3&pageSize=7'),
     );
-    assert.equal(query.status, undefined);
-    assert.equal(query.sort, 'createdAt');
+    assert.equal(query.contactStatus, undefined);
+    assert.equal(query.sort, 'createdDate');
     assert.equal(query.order, 'desc');
     assert.equal(query.page, 1);
     assert.equal(query.pageSize, 20);
@@ -48,7 +48,7 @@ describe('writeContactsQuery', () => {
   });
 
   it('round-trips a query', () => {
-    const query = { ...defaultContactsQuery, q: 'kavya', status: 'SUBSCRIBED', page: 2 };
+    const query = { ...defaultContactsQuery, q: 'kavya', contactStatus: 'subscribed', page: 2 };
     assert.deepEqual(readContactsQuery(writeContactsQuery(query)), query);
   });
 });

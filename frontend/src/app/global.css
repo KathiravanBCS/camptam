@@ -3,6 +3,7 @@
 @import '@mantine/notifications/styles.css';
 /* The one table library of the app: every table and data grid is @kvmb/react-data-grid. */
 @import '@kvmb/react-data-grid/styles.css';
+@import '@mantine/tiptap/styles.css';
 
 /* Menu links: muted text; the current page gets bold ink, a soft brand fill and a bar on its left. */
 .mantine-NavLink-root {

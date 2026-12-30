@@ -1,1 +1,1 @@
-export const currentUserQueryKey = ['auth', 'currentUser'] as const;
+export const sessionQueryKey = ['auth', 'session'] as const;

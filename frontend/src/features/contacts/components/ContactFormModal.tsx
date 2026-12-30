@@ -3,13 +3,10 @@ import { isEmail, useForm } from '@mantine/form';
 import { useCreateContact } from '@/features/contacts/api/useCreateContact';
 import { useUpdateContact } from '@/features/contacts/api/useUpdateContact';
 import {
-  contactLanguageLabels,
-  contactLanguages,
   contactStatusLabels,
   contactStatuses,
   type Contact,
   type ContactInput,
-  type ContactLanguage,
   type ContactStatus,
 } from '@/features/contacts/types';
 
@@ -25,6 +22,9 @@ function sameTags(a: string[], b: string[]) {
   return a.length === b.length && a.every((tag, index) => tag === b[index]);
 }
 
+const tooLong = (max: number) => (value: string) =>
+  value.trim().length > max ? `Use at most ${max} characters` : null;
+
 /** Add or edit a contact. Render it only while it is open, so its form starts fresh. */
 export function ContactFormModal({ contact, onClose }: ContactFormModalProps) {
   const create = useCreateContact();
@@ -36,55 +36,70 @@ export function ContactFormModal({ contact, onClose }: ContactFormModalProps) {
     mode: 'uncontrolled',
     initialValues: {
       email: contact?.email ?? '',
-      name: contact?.name ?? '',
-      phone: contact?.phone ?? '',
-      city: contact?.city ?? '',
-      language: (contact?.language ?? 'ta') as ContactLanguage,
-      status: (contact?.status ?? 'SUBSCRIBED') as ContactStatus,
+      firstName: contact?.firstName ?? '',
+      lastName: contact?.lastName ?? '',
+      phoneNumber: contact?.phoneNumber ?? '',
+      companyName: contact?.companyName ?? '',
+      jobTitle: contact?.jobTitle ?? '',
+      country: contact?.country ?? '',
+      contactStatus: (contact?.contactStatus ?? 'subscribed') as ContactStatus,
       tags: contact?.tags ?? [],
     },
     validate: {
       email: isEmail('Enter a valid email address'),
-      name: (value) => (value.trim().length > 150 ? 'Use at most 150 characters' : null),
-      phone: (value) =>
+      firstName: tooLong(100),
+      lastName: tooLong(100),
+      phoneNumber: (value) =>
         value.trim() && !phonePattern.test(value.trim())
           ? 'Use the international format, for example +919876543210'
           : null,
-      city: (value) => (value.trim().length > 100 ? 'Use at most 100 characters' : null),
+      companyName: tooLong(200),
+      jobTitle: tooLong(150),
+      country: tooLong(100),
       tags: (value) => (value.length > 20 ? 'Use at most 20 tags' : null),
     },
   });
 
   const handleSubmit = form.onSubmit((values) => {
-    const input: ContactInput = {
+    const text = (value: string) => value.trim() || null;
+    const input = {
       email: values.email.trim(),
-      name: values.name.trim() || null,
-      phone: values.phone.trim() || null,
-      city: values.city.trim() || null,
-      language: values.language,
-      status: values.status,
+      firstName: text(values.firstName),
+      lastName: text(values.lastName),
+      phoneNumber: text(values.phoneNumber),
+      companyName: text(values.companyName),
+      jobTitle: text(values.jobTitle),
+      country: text(values.country),
+      contactStatus: values.contactStatus,
       tags: values.tags,
-    };
+    } satisfies ContactInput;
 
     if (!contact) {
       // A new contact: empty optional fields are left out.
-      const { name, phone, city, ...rest } = input;
-      create.mutate(
-        { ...rest, name: name ?? undefined, phone: phone ?? undefined, city: city ?? undefined },
-        { onSuccess: onClose },
+      const { email, contactStatus, tags, ...optional } = input;
+      const filled = Object.fromEntries(
+        Object.entries(optional).filter(([, value]) => value !== null),
       );
+      create.mutate({ email, contactStatus, tags, ...filled }, { onSuccess: onClose });
       return;
     }
 
     // An edit sends only what changed, and closes without a request when nothing did.
     const changes: Partial<ContactInput> = {};
     if (input.email !== contact.email) changes.email = input.email;
-    if (input.name !== contact.name) changes.name = input.name;
-    if (input.phone !== contact.phone) changes.phone = input.phone;
-    if (input.city !== contact.city) changes.city = input.city;
-    if (input.language !== contact.language) changes.language = input.language;
-    if (input.status !== contact.status) changes.status = input.status;
-    if (!sameTags(input.tags ?? [], contact.tags)) changes.tags = input.tags;
+    if (input.contactStatus !== contact.contactStatus) changes.contactStatus = input.contactStatus;
+    if (!sameTags(input.tags, contact.tags)) changes.tags = input.tags;
+    // Clearing an optional text field is sent as null, which empties it.
+    for (const key of [
+      'firstName',
+      'lastName',
+      'phoneNumber',
+      'companyName',
+      'jobTitle',
+      'country',
+    ] as const) {
+      if (input[key] !== contact[key]) changes[key] = input[key];
+    }
 
     if (Object.keys(changes).length === 0) {
       onClose();
@@ -112,40 +127,51 @@ export function ContactFormModal({ contact, onClose }: ContactFormModalProps) {
             key={form.key('email')}
             {...form.getInputProps('email')}
           />
-          <TextInput label="Name" key={form.key('name')} {...form.getInputProps('name')} />
+          <Group grow>
+            <TextInput
+              label="First name"
+              key={form.key('firstName')}
+              {...form.getInputProps('firstName')}
+            />
+            <TextInput
+              label="Last name"
+              key={form.key('lastName')}
+              {...form.getInputProps('lastName')}
+            />
+          </Group>
           <Group grow>
             <TextInput
               label="Phone"
               placeholder="+919876543210"
-              key={form.key('phone')}
-              {...form.getInputProps('phone')}
+              key={form.key('phoneNumber')}
+              {...form.getInputProps('phoneNumber')}
             />
             <TextInput
-              label="City"
-              placeholder="Madurai"
-              key={form.key('city')}
-              {...form.getInputProps('city')}
+              label="Country"
+              placeholder="India"
+              key={form.key('country')}
+              {...form.getInputProps('country')}
             />
           </Group>
           <Group grow>
-            <Select
-              label="Language"
-              data={contactLanguages.map((value) => ({
-                value,
-                label: contactLanguageLabels[value],
-              }))}
-              allowDeselect={false}
-              key={form.key('language')}
-              {...form.getInputProps('language')}
+            <TextInput
+              label="Company"
+              key={form.key('companyName')}
+              {...form.getInputProps('companyName')}
             />
-            <Select
-              label="Status"
-              data={contactStatuses.map((value) => ({ value, label: contactStatusLabels[value] }))}
-              allowDeselect={false}
-              key={form.key('status')}
-              {...form.getInputProps('status')}
+            <TextInput
+              label="Job title"
+              key={form.key('jobTitle')}
+              {...form.getInputProps('jobTitle')}
             />
           </Group>
+          <Select
+            label="Status"
+            data={contactStatuses.map((value) => ({ value, label: contactStatusLabels[value] }))}
+            allowDeselect={false}
+            key={form.key('contactStatus')}
+            {...form.getInputProps('contactStatus')}
+          />
           <TagsInput
             label="Tags"
             placeholder="Type a tag and press Enter"

@@ -1,4 +1,4 @@
-import { IconInbox, IconSend, IconSettings, IconTemplate } from '@tabler/icons-react';
+import { IconInbox, IconSend } from '@tabler/icons-react';
 import { ComingSoon } from '@/components/ComingSoon';
 
 // Placeholders for the modules on the roadmap. Each becomes features/<module>/ when it is built.
@@ -13,32 +13,12 @@ export function CampaignsPage() {
   );
 }
 
-export function TemplatesPage() {
-  return (
-    <ComingSoon
-      title="Templates"
-      icon={<IconTemplate size={36} />}
-      description="Reusable email designs for festivals, offers and newsletters."
-    />
-  );
-}
-
 export function InboxPage() {
   return (
     <ComingSoon
       title="Inbox"
       icon={<IconInbox size={36} />}
       description="Gmail and Outlook replies in one place, streamed as they load and sorted by AI into leads, support and unsubscribe requests."
-    />
-  );
-}
-
-export function SettingsPage() {
-  return (
-    <ComingSoon
-      title="Settings"
-      icon={<IconSettings size={36} />}
-      description="Sending providers, connected mailboxes, your team and your business profile."
     />
   );
 }

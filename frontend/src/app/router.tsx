@@ -51,9 +51,35 @@ const appRoutes: RouteObject[] = [
         },
       },
       { path: 'campaigns', lazy: { Component: async () => (await comingSoon()).CampaignsPage } },
-      { path: 'templates', lazy: { Component: async () => (await comingSoon()).TemplatesPage } },
+      {
+        path: 'templates',
+        lazy: {
+          Component: async () =>
+            (await import('@/features/templates/pages/TemplatesPage')).TemplatesPage,
+        },
+      },
+      {
+        path: 'templates/new',
+        lazy: {
+          Component: async () =>
+            (await import('@/features/templates/pages/TemplateEditorPage')).TemplateEditorPage,
+        },
+      },
+      {
+        path: 'templates/:id',
+        lazy: {
+          Component: async () =>
+            (await import('@/features/templates/pages/TemplateEditorPage')).TemplateEditorPage,
+        },
+      },
       { path: 'inbox', lazy: { Component: async () => (await comingSoon()).InboxPage } },
-      { path: 'settings', lazy: { Component: async () => (await comingSoon()).SettingsPage } },
+      {
+        path: 'settings',
+        lazy: {
+          Component: async () =>
+            (await import('@/features/settings/pages/SettingsPage')).SettingsPage,
+        },
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

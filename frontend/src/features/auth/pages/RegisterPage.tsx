@@ -3,6 +3,7 @@ import {
   Anchor,
   Box,
   Button,
+  Group,
   PasswordInput,
   Stack,
   Text,
@@ -24,13 +25,20 @@ export function RegisterPage() {
   // Limits mirror the backend's RegisterDto.
   const form = useForm({
     mode: 'uncontrolled',
-    initialValues: { name: '', email: '', password: '' },
+    initialValues: { firstName: '', lastName: '', organizationName: '', email: '', password: '' },
     validate: {
-      name: (value) =>
+      firstName: (value) =>
+        value.trim().length === 0
+          ? 'Enter your first name'
+          : value.trim().length > 100
+            ? 'Use at most 100 characters'
+            : null,
+      lastName: (value) => (value.trim().length > 100 ? 'Use at most 100 characters' : null),
+      organizationName: (value) =>
         value.trim().length === 0
           ? 'Enter your business name'
-          : value.trim().length > 150
-            ? 'Use at most 150 characters'
+          : value.trim().length > 200
+            ? 'Use at most 200 characters'
             : null,
       email: isEmail('Enter a valid email address'),
       password: hasLength({ min: 8, max: 128 }, 'Use 8 to 128 characters'),
@@ -57,7 +65,9 @@ export function RegisterPage() {
         noValidate
         onSubmit={form.onSubmit((values) =>
           register.mutate({
-            name: values.name.trim(),
+            firstName: values.firstName.trim(),
+            lastName: values.lastName.trim() || undefined,
+            organizationName: values.organizationName.trim(),
             email: values.email.trim(),
             password: values.password,
           }),
@@ -69,13 +79,31 @@ export function RegisterPage() {
               {getErrorMessage(register.error)}
             </Alert>
           )}
+          <Group grow align="flex-start">
+            <TextInput
+              label="First name"
+              placeholder="Meena"
+              autoComplete="given-name"
+              size="md"
+              key={form.key('firstName')}
+              {...form.getInputProps('firstName')}
+            />
+            <TextInput
+              label="Last name"
+              placeholder="Krishnan"
+              autoComplete="family-name"
+              size="md"
+              key={form.key('lastName')}
+              {...form.getInputProps('lastName')}
+            />
+          </Group>
           <TextInput
             label="Business name"
             placeholder="Meena Stores"
             autoComplete="organization"
             size="md"
-            key={form.key('name')}
-            {...form.getInputProps('name')}
+            key={form.key('organizationName')}
+            {...form.getInputProps('organizationName')}
           />
           <TextInput
             label="Email"

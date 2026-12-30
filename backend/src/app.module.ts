@@ -11,6 +11,7 @@ import { databaseConfig } from './config/database.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { CodesModule } from './modules/codes/codes.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
+import { TemplatesModule } from './modules/templates/templates.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -48,7 +49,8 @@ import { PrismaModule } from './prisma/prisma.module';
     UsersModule,
     OrganizationsModule,
     ContactsModule,
-    // Next modules, one folder each under src/modules: campaigns, templates, providers (SMTP and API
+    TemplatesModule,
+    // Next modules, one folder each under src/modules: campaigns, providers (SMTP and API
     // senders with failover), mailboxes (Gmail and Outlook), inbox (NDJSON streaming), classifier.
   ],
   controllers: [AppController],

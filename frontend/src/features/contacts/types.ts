@@ -1,35 +1,52 @@
 import type { SortOrder } from '@/shared/api/types';
 
-export const contactStatuses = ['SUBSCRIBED', 'UNSUBSCRIBED', 'BOUNCED'] as const;
+/** contact_status values the backend accepts. */
+export const contactStatuses = [
+  'pending',
+  'subscribed',
+  'unsubscribed',
+  'bounced',
+  'complained',
+  'blocked',
+] as const;
 export type ContactStatus = (typeof contactStatuses)[number];
 
-export const contactLanguages = ['ta', 'en'] as const;
-export type ContactLanguage = (typeof contactLanguages)[number];
-
 /** Sort fields the backend accepts (ListContactsQueryDto); they are also the grid's column ids. */
-export const contactSortFields = ['name', 'email', 'city', 'status', 'createdAt'] as const;
+export const contactSortFields = [
+  'firstName',
+  'email',
+  'country',
+  'contactStatus',
+  'createdDate',
+] as const;
 export type ContactSortField = (typeof contactSortFields)[number];
 
 export interface Contact {
   id: number;
+  uniqueCode: string;
   email: string;
-  name: string | null;
-  phone: string | null;
-  city: string | null;
-  language: ContactLanguage;
-  status: ContactStatus;
+  firstName: string | null;
+  lastName: string | null;
+  phoneNumber: string | null;
+  companyName: string | null;
+  jobTitle: string | null;
+  country: string | null;
+  contactStatus: ContactStatus;
+  customFields: Record<string, unknown>;
   tags: string[];
   createdAt: string;
-  updatedAt: string;
+  updatedAt: string | null;
 }
 
 export interface ContactInput {
   email: string;
-  name?: string | null;
-  phone?: string | null;
-  city?: string | null;
-  language?: ContactLanguage;
-  status?: ContactStatus;
+  firstName?: string | null;
+  lastName?: string | null;
+  phoneNumber?: string | null;
+  companyName?: string | null;
+  jobTitle?: string | null;
+  country?: string | null;
+  contactStatus?: ContactStatus;
   tags?: string[];
 }
 
@@ -37,24 +54,29 @@ export interface ContactsQuery {
   page: number;
   pageSize: number;
   q?: string;
-  status?: ContactStatus;
+  contactStatus?: ContactStatus;
   sort: ContactSortField;
   order: SortOrder;
 }
 
 export const contactStatusLabels: Record<ContactStatus, string> = {
-  SUBSCRIBED: 'Subscribed',
-  UNSUBSCRIBED: 'Unsubscribed',
-  BOUNCED: 'Bounced',
+  pending: 'Pending',
+  subscribed: 'Subscribed',
+  unsubscribed: 'Unsubscribed',
+  bounced: 'Bounced',
+  complained: 'Complained',
+  blocked: 'Blocked',
 };
 
 export const contactStatusColors: Record<ContactStatus, string> = {
-  SUBSCRIBED: 'teal',
-  UNSUBSCRIBED: 'gray',
-  BOUNCED: 'red',
+  pending: 'yellow',
+  subscribed: 'teal',
+  unsubscribed: 'gray',
+  bounced: 'red',
+  complained: 'orange',
+  blocked: 'dark',
 };
 
-export const contactLanguageLabels: Record<ContactLanguage, string> = {
-  ta: 'Tamil',
-  en: 'English',
-};
+export function contactName(contact: Pick<Contact, 'firstName' | 'lastName'>) {
+  return [contact.firstName, contact.lastName].filter(Boolean).join(' ');
+}
