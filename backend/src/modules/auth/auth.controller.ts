@@ -19,7 +19,9 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request';
 import { AuthService } from './auth.service';
-import { AuthResponseDto, AuthUserDto } from './dto/auth-response.dto';
+import { AuthResponseDto, MeResponseDto } from './dto/auth-response.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { SwitchOrganizationDto } from './dto/switch-organization.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -33,7 +35,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Register a business account',
     description:
-      'Creates an OWNER account and returns an access token so the user is signed in immediately.',
+      'Creates the user, a new organization they own and a Free subscription, and returns an access token so the user is signed in immediately.',
   })
   @ApiCreatedResponse({ type: AuthResponseDto })
   @ApiErrorResponse(400, 'Invalid input')
@@ -52,7 +54,7 @@ export class AuthController {
   })
   @ApiOkResponse({ type: AuthResponseDto })
   @ApiErrorResponse(401, 'Invalid email or password')
-  @ApiErrorResponse(403, 'The account has been deactivated')
+  @ApiErrorResponse(403, 'The account is not active or has no organization')
   login(@Body() dto: LoginDto): Promise<AuthResponseDto> {
     return this.authService.login(dto);
   }
@@ -60,10 +62,46 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'The signed-in user' })
-  @ApiOkResponse({ type: AuthUserDto })
+  @ApiOperation({
+    summary: 'The signed-in user, the current organization and all memberships',
+  })
+  @ApiOkResponse({ type: MeResponseDto })
   @ApiErrorResponse(401, 'Not signed in')
-  me(@CurrentUser() user: AuthenticatedUser): Promise<AuthUserDto> {
-    return this.authService.me(user.id);
+  me(@CurrentUser() user: AuthenticatedUser): Promise<MeResponseDto> {
+    return this.authService.me(user.id, user.organizationId);
+  }
+
+  @Post('switch-organization')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Get a token for another organization you belong to',
+  })
+  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiErrorResponse(403, 'Not a member of that organization')
+  switchOrganization(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SwitchOrganizationDto,
+  ): Promise<AuthResponseDto> {
+    return this.authService.switchOrganization(user.id, dto.organizationId);
+  }
+
+  @Post('change-password')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Change the password',
+    description: 'Signs every other session out and returns a fresh token.',
+  })
+  @ApiOkResponse({ type: AuthResponseDto })
+  @ApiErrorResponse(401, 'The current password is incorrect')
+  changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<AuthResponseDto> {
+    return this.authService.changePassword(user.id, user.organizationId, dto);
   }
 }

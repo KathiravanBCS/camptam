@@ -12,10 +12,10 @@ export class ListContactsQueryDto extends SearchPaginationQueryDto {
   @ApiPropertyOptional({ enum: contactStatuses })
   @IsOptional()
   @IsIn(contactStatuses)
-  status?: ContactStatus;
+  contactStatus?: ContactStatus;
 
-  @ApiPropertyOptional({ enum: contactSortFields, default: 'createdAt' })
+  @ApiPropertyOptional({ enum: contactSortFields, default: 'createdDate' })
   @IsOptional()
   @IsIn(contactSortFields)
-  sort: ContactSortField = 'createdAt';
+  sort: ContactSortField = 'createdDate';
 }

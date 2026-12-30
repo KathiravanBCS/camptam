@@ -10,6 +10,14 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { appConfig } from './config/app.config';
 
+// BIGINT ids reach us as bigint; the services convert them, this is a safety net so a missed one is
+// still sent as a number instead of crashing JSON.stringify.
+(BigInt.prototype as unknown as { toJSON: () => number }).toJSON = function (
+  this: bigint,
+) {
+  return Number(this);
+};
+
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
@@ -48,6 +56,8 @@ async function bootstrap() {
     .setVersion('0.1')
     .addBearerAuth()
     .addTag('Auth', 'Registration, sign-in and the current user')
+    .addTag('Users', 'Your own profile')
+    .addTag('Organizations', 'The current organization and its members')
     .addTag('Contacts', 'The people a business sends campaigns to')
     .addTag('Health', 'Service status')
     .build();

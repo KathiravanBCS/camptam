@@ -1,0 +1,236 @@
+erDiagram
+    campaign_batches ||--o{ campaign_recipients : "campaign_batch_id"
+    campaign_recipients ||--o{ email_messages : "campaign_recipient_id"
+    campaigns ||--o{ campaign_batches : "campaign_id"
+    campaigns ||--o{ campaign_daily_statistics : "campaign_id"
+    campaigns ||--o{ campaign_recipients : "campaign_id"
+    campaigns ||--o{ campaign_schedules : "campaign_id"
+    campaigns ||--o{ campaign_statistics : "campaign_id"
+    campaigns ||--o{ email_messages : "campaign_id"
+    contact_lists ||--o{ contact_list_members : "contact_list_id"
+    contact_tags ||--o{ contact_tag_mappings : "tag_id"
+    contacts ||--o{ campaign_recipients : "contact_id"
+    contacts ||--o{ contact_consent : "contact_id"
+    contacts ||--o{ contact_list_members : "contact_id"
+    contacts ||--o{ contact_suppressions : "contact_id"
+    contacts ||--o{ contact_tag_mappings : "contact_id"
+    email_messages ||--o{ email_events : "email_message_id"
+    email_providers ||--o{ organization_provider_connections : "provider_id"
+    email_sender_identities ||--o{ campaigns : "provider_connection_id,sender_identity_id"
+    email_template_versions ||--o{ campaigns : "email_template_version_id"
+    email_templates ||--o{ campaigns : "email_template_id"
+    email_templates ||--o{ email_template_versions : "email_template_id"
+    organization_provider_connections ||--o{ campaigns : "provider_connection_id"
+    organization_provider_connections ||--o{ email_messages : "provider_connection_id"
+    organization_provider_connections ||--o{ email_sender_identities : "provider_connection_id"
+    organization_provider_connections ||--o{ organization_usage : "provider_connection_id"
+    organization_provider_connections ||--o{ provider_webhook_events : "provider_connection_id"
+    organizations ||--o{ campaign_batches : "tenant"
+    organizations ||--o{ campaign_daily_statistics : "tenant"
+    organizations ||--o{ campaign_recipients : "tenant"
+    organizations ||--o{ campaign_schedules : "tenant"
+    organizations ||--o{ campaign_statistics : "tenant"
+    organizations ||--o{ campaigns : "organization_id"
+    organizations ||--o{ contact_consent : "tenant"
+    organizations ||--o{ contact_list_members : "tenant"
+    organizations ||--o{ contact_lists : "organization_id"
+    organizations ||--o{ contact_suppressions : "tenant"
+    organizations ||--o{ contact_tag_mappings : "tenant"
+    organizations ||--o{ contact_tags : "organization_id"
+    organizations ||--o{ contacts : "organization_id"
+    organizations ||--o{ email_events : "tenant"
+    organizations ||--o{ email_messages : "tenant"
+    organizations ||--o{ email_sender_identities : "tenant"
+    organizations ||--o{ email_suppressions : "organization_id"
+    organizations ||--o{ email_template_versions : "tenant"
+    organizations ||--o{ email_templates : "organization_id"
+    organizations ||--o{ organization_members : "organization_id"
+    organizations ||--o{ organization_provider_connections : "organization_id"
+    organizations ||--o{ organization_subscriptions : "organization_id"
+    organizations ||--o{ organization_usage : "organization_id"
+    organizations ||--o{ provider_webhook_events : "tenant"
+    subscription_plans ||--o{ organization_subscriptions : "subscription_plan_id"
+    system_permissions ||--o{ role_permissions : "permission_id"
+    system_roles ||--o{ role_permissions : "role_id"
+    users ||--o{ organization_members : "user_id"
+    campaign_batches {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint campaign_id FK
+    }
+    campaign_daily_statistics {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint campaign_id FK
+    }
+    campaign_recipients {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint campaign_id FK
+        bigint campaign_batch_id FK
+        bigint contact_id FK
+    }
+    campaign_schedules {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint campaign_id FK
+    }
+    campaign_statistics {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint campaign_id FK
+    }
+    campaigns {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint email_template_id FK
+        bigint email_template_version_id FK
+        bigint provider_connection_id FK
+        bigint sender_identity_id FK
+    }
+    contact_consent {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint contact_id FK
+    }
+    contact_list_members {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint contact_list_id FK
+        bigint contact_id FK
+    }
+    contact_lists {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+    }
+    contact_suppressions {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint contact_id FK
+    }
+    contact_tag_mappings {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint contact_id FK
+        bigint tag_id FK
+    }
+    contact_tags {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+    }
+    contacts {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+    }
+    email_events {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint email_message_id FK
+    }
+    email_messages {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint campaign_id FK
+        bigint campaign_recipient_id FK
+        bigint provider_connection_id FK
+    }
+    email_providers {
+        bigint id PK
+        varchar unique_code UK
+    }
+    email_sender_identities {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint provider_connection_id FK
+    }
+    email_suppressions {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+    }
+    email_template_versions {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint email_template_id FK
+    }
+    email_templates {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+    }
+    organization_members {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint user_id FK
+    }
+    organization_provider_connections {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint provider_id FK
+    }
+    organization_subscriptions {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint subscription_plan_id FK
+    }
+    organization_usage {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint provider_connection_id FK
+    }
+    organizations {
+        bigint id PK
+        varchar unique_code UK
+    }
+    provider_webhook_events {
+        bigint id PK
+        varchar unique_code UK
+        bigint organization_id FK
+        bigint provider_connection_id FK
+    }
+    role_permissions {
+        bigint id PK
+        varchar unique_code UK
+        bigint role_id FK
+        bigint permission_id FK
+    }
+    subscription_plans {
+        bigint id PK
+        varchar unique_code UK
+    }
+    system_code_sequences {
+        bigint id PK
+    }
+    system_permissions {
+        bigint id PK
+        varchar unique_code UK
+    }
+    system_roles {
+        bigint id PK
+        varchar unique_code UK
+    }
+    users {
+        bigint id PK
+        varchar unique_code UK
+    }

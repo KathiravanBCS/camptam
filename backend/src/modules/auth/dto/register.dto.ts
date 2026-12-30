@@ -1,21 +1,29 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { trimString } from '../../../common/utils/transforms';
+import { trimString, trimToUndefined } from '../../../common/utils/transforms';
 
 export class RegisterDto {
-  @ApiProperty({ example: 'Meena Stores', maxLength: 150 })
+  @ApiProperty({ example: 'Meena', maxLength: 100 })
   @Transform(trimString)
   @IsString()
   @IsNotEmpty()
-  @MaxLength(150)
-  name!: string;
+  @MaxLength(100)
+  firstName!: string;
+
+  @ApiPropertyOptional({ example: 'Krishnan', maxLength: 100 })
+  @IsOptional()
+  @Transform(trimToUndefined)
+  @IsString()
+  @MaxLength(100)
+  lastName?: string;
 
   @ApiProperty({ example: 'owner@meenastores.in', maxLength: 254 })
   @Transform(trimString)
@@ -28,4 +36,16 @@ export class RegisterDto {
   @MinLength(8)
   @MaxLength(128)
   password!: string;
+
+  @ApiProperty({
+    example: 'Meena Stores',
+    maxLength: 200,
+    description:
+      'The business. A new organization is created and the user becomes its owner.',
+  })
+  @Transform(trimString)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  organizationName!: string;
 }

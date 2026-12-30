@@ -6,7 +6,8 @@ describe('parseEntityId', () => {
     ['2', 2],
     ['42', 42],
     ['1000000', 1000000],
-    ['2147483647', maxEntityId],
+    ['2147483648', 2147483648],
+    ['9007199254740991', maxEntityId],
   ])('accepts %p', (value, expected) => {
     expect(parseEntityId(value)).toBe(expected);
   });
@@ -33,9 +34,9 @@ describe('parseEntityId', () => {
     ['full-width digits', '１'],
     ['Infinity', 'Infinity'],
     ['NaN', 'NaN'],
-    ['one above the INT range', '2147483648'],
-    ['an 11-digit number', '10000000000'],
+    ['one above the safe range', '9007199254740992'],
     ['an unsafe integer', '9007199254740993'],
+    ['a 17-digit number', '10000000000000000'],
     ['a UUID', 'da71d585-1257-4b42-9857-1d9375ce68c4'],
     [
       'a UUID that parseInt() reads as 123',

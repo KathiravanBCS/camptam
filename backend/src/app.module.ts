@@ -9,7 +9,10 @@ import { appConfig } from './config/app.config';
 import { authConfig } from './config/auth.config';
 import { databaseConfig } from './config/database.config';
 import { AuthModule } from './modules/auth/auth.module';
+import { CodesModule } from './modules/codes/codes.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -31,9 +34,19 @@ import { PrismaModule } from './prisma/prisma.module';
       }),
     }),
     // A generous default for every route; sign-in and registration set tighter limits.
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: 300,
+        // Only the integration tests set this, to register many accounts in a minute.
+        skipIf: () => process.env.THROTTLE_DISABLED === 'true',
+      },
+    ]),
     PrismaModule,
+    CodesModule,
     AuthModule,
+    UsersModule,
+    OrganizationsModule,
     ContactsModule,
     // Next modules, one folder each under src/modules: campaigns, templates, providers (SMTP and API
     // senders with failover), mailboxes (Gmail and Outlook), inbox (NDJSON streaming), classifier.
