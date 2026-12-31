@@ -22,7 +22,7 @@ suite('jobs table and runner', () => {
       intervalMs: 1000,
       batchSize: 10,
       leaseMs: 60_000,
-    } as never);
+    });
   });
 
   afterAll(async () => {
