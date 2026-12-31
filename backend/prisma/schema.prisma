@@ -683,6 +683,10 @@ model Organization {
   organizationProviderConnections OrganizationProviderConnection[]
   organizationSubscriptions       OrganizationSubscription[]
   organizationUsage               OrganizationUsage[]
+  mailboxConnections              MailboxConnection[]
+  oauthStates                     OAuthState[]
+  jobs                            Job[]
+  mailAuditLogs                   MailAuditLog[]
 
   @@map("organizations")
 }
@@ -839,6 +843,119 @@ model User {
   deletedBy           BigInt?              @map("deleted_by")
   deletedDate         DateTime?            @map("deleted_date") @db.Timestamptz(6)
   organizationMembers OrganizationMember[]
+  mailboxConnections  MailboxConnection[]
+  oauthStates         OAuthState[]
 
   @@map("users")
+}
+
+model MailboxConnection {
+  id                BigInt               @id(map: "pk_mailbox_connections") @default(autoincrement())
+  uniqueCode        String               @unique(map: "uq_mailbox_connections_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId    BigInt               @map("organization_id")
+  userId            BigInt               @map("user_id")
+  provider          String               @db.VarChar(30)
+  providerTenantId  String               @map("provider_tenant_id") @db.VarChar(64)
+  providerAccountId String               @map("provider_account_id") @db.VarChar(64)
+  accountKind       String               @map("account_kind") @db.VarChar(10)
+  emailAddress      String               @map("email_address") @db.VarChar(320)
+  displayName       String?              @map("display_name") @db.VarChar(200)
+  status            String               @default("connected") @db.VarChar(20)
+  grantedScopes     String[]             @default([]) @map("granted_scopes")
+  connectedAt       DateTime             @default(now()) @map("connected_at") @db.Timestamptz(6)
+  syncEnabled       Boolean              @default(false) @map("sync_enabled")
+  syncStartDate     DateTime?            @map("sync_start_date") @db.Timestamptz(6)
+  lastSyncAt        DateTime?            @map("last_sync_at") @db.Timestamptz(6)
+  lastErrorCode     String?              @map("last_error_code") @db.VarChar(100)
+  createdBy         BigInt?              @map("created_by")
+  createdDate       DateTime             @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy        BigInt?              @map("modified_by")
+  modifiedDate      DateTime?            @map("modified_date") @db.Timestamptz(6)
+  isDeleted         Boolean              @default(false) @map("is_deleted")
+  deletedBy         BigInt?              @map("deleted_by")
+  deletedDate       DateTime?            @map("deleted_date") @db.Timestamptz(6)
+  organization      Organization         @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_mbc_organization")
+  user              User                 @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_mbc_user")
+  credentials       MailboxCredential?
+  oauthStates       OAuthState[]
+  auditLogs         MailAuditLog[]
+
+  @@unique([organizationId, id], map: "uq_mailbox_connections_org_id")
+  @@unique([organizationId, provider, providerTenantId, providerAccountId], map: "uq_mailbox_connections_account", where: raw("(NOT is_deleted)"))
+  @@index([organizationId, userId], map: "ix_mbc_user", where: raw("(NOT is_deleted)"))
+  @@map("mailbox_connections")
+}
+
+model MailboxCredential {
+  id                  BigInt            @id(map: "pk_mailbox_credentials") @default(autoincrement())
+  organizationId      BigInt            @map("organization_id")
+  mailboxConnectionId BigInt            @unique(map: "uq_mailbox_credentials_connection") @map("mailbox_connection_id")
+  tokenCacheEncrypted String            @map("token_cache_encrypted")
+  encryptionKeyId     String            @map("encryption_key_id") @db.VarChar(20)
+  refreshedAt         DateTime?         @map("refreshed_at") @db.Timestamptz(6)
+  refreshFailureCount Int               @default(0) @map("refresh_failure_count")
+  createdDate         DateTime          @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedDate        DateTime?         @map("modified_date") @db.Timestamptz(6)
+  mailboxConnection   MailboxConnection @relation(fields: [organizationId, mailboxConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_mbcred_connection")
+
+  @@unique([organizationId, mailboxConnectionId], map: "uq_mailbox_credentials_org_connection")
+  @@map("mailbox_credentials")
+}
+
+model OAuthState {
+  id                    BigInt             @id(map: "pk_oauth_states") @default(autoincrement())
+  organizationId        BigInt             @map("organization_id")
+  userId                BigInt             @map("user_id")
+  stateHash             String             @unique(map: "uq_oauth_states_state") @map("state_hash") @db.VarChar(64)
+  pkceVerifierEncrypted String             @map("pkce_verifier_encrypted")
+  nonceHash             String             @map("nonce_hash") @db.VarChar(64)
+  scopeSet              String[]           @map("scope_set")
+  mailboxConnectionId   BigInt?            @map("mailbox_connection_id")
+  expiresAt             DateTime           @map("expires_at") @db.Timestamptz(6)
+  usedAt                DateTime?          @map("used_at") @db.Timestamptz(6)
+  createdDate           DateTime           @default(now()) @map("created_date") @db.Timestamptz(6)
+  organization          Organization       @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_oas_organization")
+  user                  User               @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_oas_user")
+  mailboxConnection     MailboxConnection? @relation(fields: [organizationId, mailboxConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_oas_connection")
+
+  @@index([expiresAt], map: "ix_oas_expires")
+  @@map("oauth_states")
+}
+
+model Job {
+  id             BigInt        @id(map: "pk_jobs") @default(autoincrement())
+  jobType        String        @map("job_type") @db.VarChar(60)
+  payload        Json          @default("{}")
+  organizationId BigInt?       @map("organization_id")
+  status         String        @default("queued") @db.VarChar(12)
+  runAt          DateTime      @default(now()) @map("run_at") @db.Timestamptz(6)
+  attempts       Int           @default(0)
+  maxAttempts    Int           @default(5) @map("max_attempts")
+  lockedBy       String?       @map("locked_by") @db.VarChar(100)
+  lockedUntil    DateTime?     @map("locked_until") @db.Timestamptz(6)
+  dedupeKey      String?       @map("dedupe_key") @db.VarChar(200)
+  lastError      String?       @map("last_error")
+  createdDate    DateTime      @default(now()) @map("created_date") @db.Timestamptz(6)
+  finishedDate   DateTime?     @map("finished_date") @db.Timestamptz(6)
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_jobs_organization")
+
+  @@map("jobs")
+}
+
+model MailAuditLog {
+  id                  BigInt             @id(map: "pk_mail_audit_logs") @default(autoincrement())
+  organizationId      BigInt             @map("organization_id")
+  userId              BigInt?            @map("user_id")
+  mailboxConnectionId BigInt?            @map("mailbox_connection_id")
+  action              String             @db.VarChar(60)
+  resourceType        String?            @map("resource_type") @db.VarChar(40)
+  resourceId          String?            @map("resource_id") @db.VarChar(100)
+  status              String             @db.VarChar(12)
+  metadata            Json               @default("{}")
+  occurredAt          DateTime           @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  organization        Organization       @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_mal_organization")
+  mailboxConnection   MailboxConnection? @relation(fields: [organizationId, mailboxConnectionId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction, map: "fk_mal_connection")
+
+  @@index([organizationId, occurredAt(sort: Desc)], map: "ix_mal_org_time")
+  @@map("mail_audit_logs")
 }
