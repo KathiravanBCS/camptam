@@ -8,12 +8,14 @@ import { AppService } from './app.service';
 import { appConfig } from './config/app.config';
 import { authConfig } from './config/auth.config';
 import { databaseConfig } from './config/database.config';
+import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CodesModule } from './modules/codes/codes.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { TemplatesModule } from './modules/templates/templates.module';
 import { EmailModule } from './modules/email/email.module';
+import { JobsModule } from './modules/jobs/jobs.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { ProvidersModule } from './modules/providers/providers.module';
 import { UnsubscribeModule } from './modules/unsubscribe/unsubscribe.module';
@@ -60,6 +62,8 @@ import { PrismaModule } from './prisma/prisma.module';
     WebhooksModule,
     UnsubscribeModule,
     CampaignsModule,
+    JobsModule,
+    AuditModule,
     // Next modules, one folder each under src/modules: more email providers (failover), mailboxes (Gmail and Outlook), inbox (NDJSON streaming), classifier.
   ],
   controllers: [AppController],

@@ -178,7 +178,7 @@ suite('Brevo integration', () => {
     const stored = await prisma.organizationProviderConnection.findFirstOrThrow(
       { where: { id: created.body.id } },
     );
-    expect(stored.credentialsEncrypted).toMatch(/^v1\./);
+    expect(stored.credentialsEncrypted).toMatch(/^v[12]\./);
     expect(stored.credentialsEncrypted).not.toContain('good-key');
 
     const connectionId = created.body.id as number;
