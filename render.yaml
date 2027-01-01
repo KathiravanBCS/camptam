@@ -48,3 +48,4 @@ services:
         value: common
       - key: FRONTEND_URL
         value: https://camptam.kathiravanvittobha.com
+      # AI (optional): add AI_API_KEY in the dashboard to switch AI help on (read docs/mailbox-compliance.md first).

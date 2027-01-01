@@ -1091,8 +1091,8 @@ suite('mail sync, send, AI and automations', () => {
       );
 
       const out = await app.inject({
-        method: 'DELETE',
-        url: `/api/mailboxes/${box.id}/ai/consent`,
+        method: 'POST',
+        url: `/api/mailboxes/${box.id}/ai/consent/withdraw`,
         headers: { authorization: `Bearer ${user.accessToken}` },
         payload: { deleteInsights: true },
       });

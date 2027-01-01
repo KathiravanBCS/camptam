@@ -1,13 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Alert, Badge, Button, Group, SegmentedControl, Select, Switch, Text } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { IconAlertCircle, IconInbox, IconMailOff, IconPaperclip } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconInbox,
+  IconMailOff,
+  IconPaperclip,
+  IconPencil,
+} from '@tabler/icons-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import dayjs from 'dayjs';
 import { Link } from 'react-router';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { AppDataGrid } from '@/components/data-grid/AppDataGrid';
+import { ComposeModal } from '@/features/inbox/components/ComposeModal';
 import { MessageDrawer } from '@/features/inbox/components/MessageDrawer';
 import { needsReconnect, useMessages } from '@/features/inbox/api/useMessages';
 import { useConnectMicrosoft, useMailboxes } from '@/features/mailboxes/api/useMailboxes';
@@ -36,6 +43,7 @@ export function InboxPage() {
   const [search, setSearch] = useState('');
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [composing, setComposing] = useState(false);
   const [debouncedSearch] = useDebouncedValue(search.trim(), 400);
 
   const usable = useMemo(
@@ -127,7 +135,16 @@ export function InboxPage() {
     <>
       <PageHeader
         title="Inbox"
-        description="Your mail, read live from Microsoft. Nothing is copied to CampTam yet."
+        description="Your Microsoft mail. Messages are read live; only their headers are kept if you turn on synchronization."
+        actions={
+          <Button
+            leftSection={<IconPencil size={16} />}
+            disabled={!mailboxId}
+            onClick={() => setComposing(true)}
+          >
+            New message
+          </Button>
+        }
       />
 
       {reconnectNeeded && mailbox && (
@@ -205,6 +222,14 @@ export function InboxPage() {
             Load more
           </Button>
         </Group>
+      )}
+
+      {composing && mailbox && (
+        <ComposeModal
+          mailboxId={mailbox.id}
+          fromAddress={mailbox.emailAddress}
+          onClose={() => setComposing(false)}
+        />
       )}
 
       <MessageDrawer

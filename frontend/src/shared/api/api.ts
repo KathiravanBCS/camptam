@@ -30,7 +30,17 @@ import type {
   MessageDetail,
   MessagePage,
   MessagesQuery,
+  AiConsentStatus,
+  MessageAnalysis,
+  OutboundMessage,
+  ReplyDraft,
+  SendMailInput,
 } from '@/features/mailboxes/types';
+import type {
+  Automation,
+  AutomationRun,
+  CreateAutomationInput,
+} from '@/features/automations/types';
 import type { Contact, ContactInput, ContactsQuery } from '@/features/contacts/types';
 import type {
   AddMemberInput,
@@ -157,6 +167,29 @@ export const api = {
       apiClient.post<SenderIdentity>(apiEndpoints.providers.refreshSender(id), {}),
     removeSender: (id: number) => apiClient.delete<void>(apiEndpoints.providers.sender(id)),
   },
+  mailSettings: {
+    setAi: (enabled: boolean, providerTermsReviewed: boolean) =>
+      apiClient.put<{ enabled: boolean }>(apiEndpoints.mailSettings.ai, {
+        enabled,
+        providerTermsReviewed,
+      }),
+  },
+  automations: {
+    list: (options?: CallOptions) =>
+      apiClient.get<Automation[]>(apiEndpoints.automations.list, options),
+    create: (input: CreateAutomationInput) =>
+      apiClient.post<Automation>(apiEndpoints.automations.list, input),
+    setEnabled: (id: number, enabled: boolean) =>
+      apiClient.put<Automation>(apiEndpoints.automations.enabled(id), { enabled }),
+    remove: (id: number) => apiClient.delete<void>(apiEndpoints.automations.automation(id)),
+    runNow: (id: number) => apiClient.post<AutomationRun>(apiEndpoints.automations.runs(id), {}),
+    runs: (id: number, options?: CallOptions) =>
+      apiClient.get<AutomationRun[]>(apiEndpoints.automations.runs(id), options),
+    approve: (id: number, runId: number) =>
+      apiClient.post<AutomationRun>(apiEndpoints.automations.approve(id, runId), {}),
+    reject: (id: number, runId: number) =>
+      apiClient.post<AutomationRun>(apiEndpoints.automations.reject(id, runId), {}),
+  },
   mailboxes: {
     list: (options?: CallOptions) => apiClient.get<Mailbox[]>(apiEndpoints.mailboxes.list, options),
     config: (options?: CallOptions) =>
@@ -167,7 +200,26 @@ export const api = {
       apiClient.post<{ authorizationUrl: string }>(apiEndpoints.mailboxes.reconnect(id), {}),
     setSync: (id: number, enabled: boolean) =>
       apiClient.patch<Mailbox>(apiEndpoints.mailboxes.sync(id), { enabled }),
-    disconnect: (id: number) => apiClient.delete<void>(apiEndpoints.mailboxes.mailbox(id)),
+    disconnect: (id: number, deleteData = true) =>
+      apiClient.delete<void>(
+        withQuery(apiEndpoints.mailboxes.mailbox(id), deleteData ? {} : { deleteData: false }),
+      ),
+    send: (id: number, input: SendMailInput) =>
+      apiClient.post<OutboundMessage>(apiEndpoints.mailboxes.outbound(id), input),
+    outbox: (id: number, options?: CallOptions) =>
+      apiClient.get<OutboundMessage[]>(apiEndpoints.mailboxes.outbound(id), options),
+    cancelOutbound: (id: number, outboundId: number) =>
+      apiClient.post<OutboundMessage>(apiEndpoints.mailboxes.cancelOutbound(id, outboundId), {}),
+    aiConsent: (id: number, options?: CallOptions) =>
+      apiClient.get<AiConsentStatus>(apiEndpoints.mailboxes.aiConsent(id), options),
+    grantAi: (id: number, consent: { consentVersion: string; consentTextHash: string }) =>
+      apiClient.post<AiConsentStatus>(apiEndpoints.mailboxes.aiConsent(id), consent),
+    withdrawAi: (id: number, deleteInsights: boolean) =>
+      apiClient.post<AiConsentStatus>(apiEndpoints.mailboxes.aiWithdraw(id), { deleteInsights }),
+    analyze: (id: number, messageId: string) =>
+      apiClient.post<MessageAnalysis>(apiEndpoints.mailboxes.analyze(id, messageId), {}),
+    replyDraft: (id: number, messageId: string, instruction?: string) =>
+      apiClient.post<ReplyDraft>(apiEndpoints.mailboxes.replyDraft(id, messageId), { instruction }),
     messages: (id: number, query: MessagesQuery, options?: CallOptions) =>
       apiClient.get<MessagePage>(withQuery(apiEndpoints.mailboxes.messages(id), query), options),
     message: (id: number, messageId: string, options?: CallOptions) =>

@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   HttpCode,
   Param,
@@ -79,7 +78,8 @@ export class MailAiController {
     return this.ai.grant(user, id, dto);
   }
 
-  @Delete('mailboxes/:id/ai/consent')
+  @Post('mailboxes/:id/ai/consent/withdraw')
+  @HttpCode(200)
   @ApiOperation({
     summary:
       'Stop AI for this mailbox at once (optionally delete saved results)',
