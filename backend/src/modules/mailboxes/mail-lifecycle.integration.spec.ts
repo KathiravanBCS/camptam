@@ -1015,6 +1015,32 @@ suite('mail sync, send, AI and automations', () => {
       ).toBe(1);
     });
 
+    it('tells people plainly why the AI provider refused, without leaking mail or the key', async () => {
+      const user = await register('A9');
+      const box = await mailboxFor(user, 'a9');
+      await enableAi(user, box.id);
+      graphReply = openMessage();
+      const cases: Array<[number, string]> = [
+        [401, 'key is missing or not accepted'],
+        [404, 'model or address was not found'],
+        [429, 'busy or its limit'],
+        [503, 'down right now'],
+      ];
+
+      for (const [status, text] of cases) {
+        aiReply = () =>
+          json(status, { error: { message: 'nope', type: 'x', code: 'y' } });
+        const res = await api(
+          'POST',
+          `/mailboxes/${box.id}/messages/a1/ai/analyze`,
+          user.accessToken,
+        );
+        expect(res.status).toBe(502);
+        expect(res.body.message).toContain(text);
+        expect(JSON.stringify(res.body)).not.toContain('test-key');
+      }
+    });
+
     it('treats an email that gives orders as plain data: bad output is dropped and nothing is sent', async () => {
       const user = await register('A3');
       const box = await mailboxFor(user, 'a3');

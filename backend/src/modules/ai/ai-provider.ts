@@ -20,11 +20,30 @@ export interface AiProvider {
   completeJson(request: AiJsonRequest): Promise<AiJsonResult>;
 }
 
+export type AiFailureKind =
+  | 'auth'
+  | 'model'
+  | 'rate_limit'
+  | 'unavailable'
+  | 'rejected'
+  | 'unreachable'
+  | 'no_answer';
+
 export class AiProviderError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly kind: AiFailureKind = 'unavailable',
   ) {
     super(message);
   }
+}
+
+export function classifyAiStatus(status: number): AiFailureKind {
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 404) return 'model';
+  if (status === 429) return 'rate_limit';
+  if (status >= 500) return 'unavailable';
+
+  return 'rejected';
 }
