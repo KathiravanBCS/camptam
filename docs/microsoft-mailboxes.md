@@ -35,3 +35,14 @@ and optionally `MICROSOFT_REDIRECT_URI` (must equal the Entra value exactly; pro
   show a plain message on Settings > Mailboxes.
 - Some organizations only allow an administrator to approve the app. That is their choice and cannot be bypassed.
 - Synchronization stays off until the person switches it on.
+
+## 4. Reading mail (step C)
+
+- Inbox, Sent and Drafts are read live from Microsoft Graph; nothing is stored in CampTam's database yet (storage arrives with delta sync).
+- Only the person who connected a mailbox can read it. Other users and organizations get "not found".
+- Access tokens stay in memory for about an hour; only the encrypted refresh cache is stored.
+- Message bodies are sanitized on the server: scripts, forms and remote images are removed (the count of blocked images is shown), and the page shows them in a sandboxed frame.
+- Opening a message writes an audit row (who, which mailbox, message id) but never the content.
+- Reads retry on Microsoft's throttling (429, honouring Retry-After) and temporary errors; a rejected sign-in marks the mailbox "needs reconnect".
+- Search uses Microsoft's own search (subject, sender and body); it cannot be combined with sorting, so results come in Microsoft's relevance order.
+- Attachments are listed but cannot be downloaded yet.

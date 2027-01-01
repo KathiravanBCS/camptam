@@ -37,6 +37,21 @@ class FakeMicrosoft implements MicrosoftIdentityClient {
     );
   }
 
+  tokenCalls: Array<{ forceRefresh: boolean }> = [];
+  tokenError?: Error;
+
+  acquireAccessToken(input: { tokenCache: string; forceRefresh?: boolean }) {
+    this.tokenCalls.push({ forceRefresh: input.forceRefresh ?? false });
+
+    if (this.tokenError) return Promise.reject(this.tokenError);
+
+    return Promise.resolve({
+      accessToken: `access-${this.tokenCalls.length}`,
+      expiresOn: new Date(Date.now() + 3_600_000),
+      tokenCache: input.tokenCache,
+    });
+  }
+
   exchangeCode() {
     if (this.next instanceof Error) return Promise.reject(this.next);
 
