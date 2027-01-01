@@ -1,4 +1,7 @@
-import { ConfidentialClientApplication } from '@azure/msal-node';
+import {
+  ConfidentialClientApplication,
+  InteractionRequiredAuthError,
+} from '@azure/msal-node';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { microsoftConfig } from './microsoft.config';
@@ -31,6 +34,26 @@ export interface MicrosoftIdentityClient {
     codeVerifier: string;
     scopes: string[];
   }): Promise<MicrosoftTokenResult>;
+  /** A fresh access token from the stored cache. Throws ReauthRequiredError when sign-in is needed again. */
+  acquireAccessToken(input: {
+    tokenCache: string;
+    scopes: string[];
+    forceRefresh?: boolean;
+  }): Promise<MicrosoftAccessToken>;
+}
+
+export interface MicrosoftAccessToken {
+  accessToken: string;
+  expiresOn: Date;
+  /** The updated token cache (the refresh token may have changed). Store it, encrypted. */
+  tokenCache: string;
+}
+
+/** Microsoft says the person has to sign in again (token revoked, expired, password changed, consent withdrawn). */
+export class ReauthRequiredError extends Error {
+  constructor(readonly reason: string) {
+    super('Microsoft sign-in is required again');
+  }
 }
 
 export const MICROSOFT_IDENTITY = Symbol('MICROSOFT_IDENTITY');
@@ -114,5 +137,40 @@ export class MsalIdentityClient implements MicrosoftIdentityClient {
       grantedScopes: result.scopes,
       tokenCache: app.getTokenCache().serialize(),
     };
+  }
+
+  async acquireAccessToken(input: {
+    tokenCache: string;
+    scopes: string[];
+    forceRefresh?: boolean;
+  }): Promise<MicrosoftAccessToken> {
+    const app = this.app();
+    const cache = app.getTokenCache();
+    cache.deserialize(input.tokenCache);
+    const [account] = await cache.getAllAccounts();
+
+    if (!account) throw new ReauthRequiredError('no_account');
+
+    try {
+      const result = await app.acquireTokenSilent({
+        account,
+        scopes: this.requestScopes(input.scopes),
+        forceRefresh: input.forceRefresh ?? false,
+      });
+
+      return {
+        accessToken: result.accessToken,
+        expiresOn: result.expiresOn ?? new Date(Date.now() + 3_000_000),
+        tokenCache: cache.serialize(),
+      };
+    } catch (error) {
+      if (error instanceof InteractionRequiredAuthError) {
+        throw new ReauthRequiredError(
+          error.errorCode || 'interaction_required',
+        );
+      }
+
+      throw error;
+    }
   }
 }

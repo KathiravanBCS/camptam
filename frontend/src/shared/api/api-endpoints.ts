@@ -51,5 +51,10 @@ export const apiEndpoints = {
     reconnect: (id: number) => `/mailboxes/${id}/reconnect`,
     sync: (id: number) => `/mailboxes/${id}/sync`,
     mailbox: (id: number) => `/mailboxes/${id}`,
+    messages: (id: number) => `/mailboxes/${id}/messages`,
+    message: (id: number, messageId: string) =>
+      `/mailboxes/${id}/messages/${encodeURIComponent(messageId)}`,
+    conversation: (id: number, conversationId: string) =>
+      `/mailboxes/${id}/conversations/${encodeURIComponent(conversationId)}`,
   },
 } as const;

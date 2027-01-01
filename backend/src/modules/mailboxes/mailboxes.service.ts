@@ -14,6 +14,7 @@ import {
 } from '../../common/constants/organization-roles';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request';
 import type { MailboxConnection } from '../../generated/prisma/client';
+import { MailboxAccessService } from './mailbox-access.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailAuditService } from '../audit/mail-audit.service';
 import { SecretBoxService } from '../email/secret-box.service';
@@ -54,6 +55,7 @@ export class MailboxesService {
     private readonly prisma: PrismaService,
     private readonly secrets: SecretBoxService,
     private readonly audit: MailAuditService,
+    private readonly access: MailboxAccessService,
     @Inject(MICROSOFT_IDENTITY)
     private readonly microsoft: MicrosoftIdentityClient,
     @Inject(microsoftConfig.KEY)
@@ -92,7 +94,7 @@ export class MailboxesService {
     let loginHint: string | undefined;
 
     if (mailboxId !== undefined) {
-      const mailbox = await this.ownMailbox(actor, mailboxId);
+      const mailbox = await this.getOwnMailbox(actor, mailboxId);
       loginHint = mailbox.emailAddress;
     }
 
@@ -288,7 +290,7 @@ export class MailboxesService {
     mailboxId: number,
     dto: UpdateSyncDto,
   ): Promise<MailboxResponseDto> {
-    const mailbox = await this.ownMailbox(actor, mailboxId);
+    const mailbox = await this.getOwnMailbox(actor, mailboxId);
 
     if (dto.enabled && mailbox.status !== 'connected') {
       throw new BadRequestException(
@@ -326,7 +328,7 @@ export class MailboxesService {
 
   /** Forgets the tokens and stops everything for this mailbox. Synced copies are handled in a later step. */
   async disconnect(actor: AuthenticatedUser, mailboxId: number): Promise<void> {
-    const mailbox = await this.ownMailbox(actor, mailboxId);
+    const mailbox = await this.getOwnMailbox(actor, mailboxId);
 
     await this.prisma.$transaction(async (tx) => {
       await tx.mailboxCredential.deleteMany({
@@ -341,6 +343,7 @@ export class MailboxesService {
         data: { status: 'disconnected', syncEnabled: false },
       });
     });
+    this.access.forget(mailbox.id);
     await this.audit.record({
       organizationId: actor.organizationId,
       userId: actor.id,
@@ -427,7 +430,7 @@ export class MailboxesService {
   }
 
   /** A mailbox of this organization that belongs to the signed-in user. Anyone else's looks like "not found". */
-  private async ownMailbox(
+  async getOwnMailbox(
     actor: AuthenticatedUser,
     mailboxId: number,
   ): Promise<MailboxConnection> {

@@ -27,8 +27,6 @@ const authRoutes: RouteObject[] = [
   },
 ];
 
-const comingSoon = () => import('@/features/coming-soon/pages/comingSoonPages');
-
 /** Everything behind sign-in. AppLayout sends signed-out visitors to /login. */
 const appRoutes: RouteObject[] = [
   {
@@ -78,7 +76,12 @@ const appRoutes: RouteObject[] = [
             (await import('@/features/templates/pages/TemplateEditorPage')).TemplateEditorPage,
         },
       },
-      { path: 'inbox', lazy: { Component: async () => (await comingSoon()).InboxPage } },
+      {
+        path: 'inbox',
+        lazy: {
+          Component: async () => (await import('@/features/inbox/pages/InboxPage')).InboxPage,
+        },
+      },
       {
         path: 'settings',
         lazy: {

@@ -43,3 +43,58 @@ export const mailboxErrorMessages: Record<string, string> = {
   not_configured: 'Microsoft mailboxes are not set up on this server yet.',
   sign_in_failed: 'Microsoft sign-in did not complete. Please try again.',
 };
+
+export type MailFolder = 'inbox' | 'sentitems' | 'drafts';
+
+export const mailFolderLabels: Record<MailFolder, string> = {
+  inbox: 'Inbox',
+  sentitems: 'Sent',
+  drafts: 'Drafts',
+};
+
+export interface MailAddress {
+  name: string | null;
+  email: string;
+}
+
+export interface MessageSummary {
+  id: string;
+  conversationId: string;
+  subject: string;
+  from: MailAddress | null;
+  to: MailAddress[];
+  receivedAt: string | null;
+  sentAt: string | null;
+  isRead: boolean;
+  isDraft: boolean;
+  hasAttachments: boolean;
+  importance: 'low' | 'normal' | 'high';
+  preview: string;
+}
+
+export interface MessagePage {
+  items: MessageSummary[];
+  nextCursor: string | null;
+}
+
+export interface AttachmentInfo {
+  id: string;
+  name: string;
+  contentType: string;
+  size: number;
+  isInline: boolean;
+}
+
+export interface MessageDetail extends MessageSummary {
+  cc: MailAddress[];
+  bodyHtml: string;
+  remoteImagesBlocked: number;
+  attachments: AttachmentInfo[];
+}
+
+export interface MessagesQuery {
+  folder: MailFolder;
+  q?: string;
+  unread?: boolean;
+  cursor?: string;
+}
