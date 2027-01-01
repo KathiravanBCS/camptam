@@ -3,6 +3,8 @@ import { ConfigModule, type ConfigType } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { stdSerializers } from 'pino';
+import { withoutQueryString } from './common/utils/log-url';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { appConfig } from './config/app.config';
@@ -39,6 +41,18 @@ import { PrismaModule } from './prisma/prisma.module';
             ? undefined
             : { target: 'pino-pretty', options: { singleLine: true } },
           redact: ['req.headers.authorization', 'req.headers.cookie'],
+          serializers: {
+            // The sign-in callback URL carries the one-time code and state; never log a query string.
+            req: (request: Parameters<typeof stdSerializers.req>[0]) => {
+              const serialized = stdSerializers.req(request);
+
+              return {
+                ...serialized,
+                url: withoutQueryString(serialized.url),
+                query: undefined,
+              };
+            },
+          },
         },
       }),
     }),

@@ -336,7 +336,7 @@ suite('mailbox connections (Microsoft sign-in)', () => {
       owner.accessToken,
       new Error('AADSTS700016: application not found'),
     );
-    expect(failed.location).toContain('mailbox_error=unsupported_account');
+    expect(failed.location).toContain('mailbox_error=app_account_types');
     expect(
       (await call('GET', '/mailboxes', undefined, owner.accessToken)).body,
     ).toHaveLength(0);
