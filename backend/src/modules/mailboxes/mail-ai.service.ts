@@ -16,6 +16,7 @@ import { aiConfig } from '../ai/ai.config';
 import {
   AI_PROVIDER,
   AiProviderError,
+  type AiFailureKind,
   type AiProvider,
 } from '../ai/ai-provider';
 import { MailAuditService } from '../audit/mail-audit.service';
@@ -24,6 +25,19 @@ import { GraphClient } from './graph-client';
 import { MailMessagesService } from './mail-messages.service';
 import { MailboxAccessService } from './mailbox-access.service';
 import { MailboxesService } from './mailboxes.service';
+
+const aiFailureMessages: Record<AiFailureKind, string> = {
+  auth: 'The AI key is missing or not accepted. An administrator should check AI_API_KEY on the server.',
+  model:
+    'The AI model or address was not found. An administrator should check AI_MODEL and AI_ENDPOINT on the server.',
+  rate_limit:
+    'The AI service is busy or its limit was reached. Try again in a minute.',
+  unavailable: 'The AI service is down right now. Try again later.',
+  rejected:
+    'The AI service refused this request. An administrator should check the server log.',
+  unreachable: 'The AI service could not be reached. Try again later.',
+  no_answer: 'The AI service sent no usable answer. Try again.',
+};
 
 export const consentVersion = '2027-01';
 export const promptVersion = 'analysis-1';
@@ -420,9 +434,7 @@ export class MailAiService {
       });
     } catch (error) {
       if (error instanceof AiProviderError) {
-        throw new BadGatewayException(
-          'The AI service is not available right now',
-        );
+        throw new BadGatewayException(aiFailureMessages[error.kind]);
       }
 
       throw error;
