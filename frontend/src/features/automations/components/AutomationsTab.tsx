@@ -55,7 +55,7 @@ function RunsModal({ automation, onClose }: { automation: Automation; onClose: (
         row.original.status === 'awaiting_approval' ? (
           <Group gap={4} wrap="nowrap">
             <Button
-              size="compact-xs"
+              size="compact-sm"
               loading={decide.isPending}
               onClick={() =>
                 decide.mutate({ id: automation.id, runId: row.original.id, approve: true })
@@ -64,7 +64,7 @@ function RunsModal({ automation, onClose }: { automation: Automation; onClose: (
               Approve and send
             </Button>
             <Button
-              size="compact-xs"
+              size="compact-sm"
               variant="default"
               onClick={() =>
                 decide.mutate({ id: automation.id, runId: row.original.id, approve: false })

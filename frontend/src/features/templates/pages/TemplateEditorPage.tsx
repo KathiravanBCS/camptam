@@ -131,7 +131,7 @@ function TemplateForm({ template, canEdit }: { template?: Template; canEdit: boo
         <TemplateEditor value={html} onChange={setHtml} readOnly={!canEdit} />
 
         {template && (
-          <Text fz="xs" c="dimmed">
+          <Text fz="sm" c="dimmed">
             {template.uniqueCode} · {template.versionCount}{' '}
             {template.versionCount === 1 ? 'version' : 'versions'} saved. A new version is kept each
             time the subject or the body changes.

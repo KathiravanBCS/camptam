@@ -28,7 +28,7 @@ export function AuthLayout() {
           </Box>
         </Center>
 
-        <Text fz="xs" c="dimmed" ta="center">
+        <Text fz="sm" c="dimmed" ta="center">
           &copy; {dayjs().year()} CampTam
         </Text>
       </Stack>
@@ -37,18 +37,19 @@ export function AuthLayout() {
         visibleFrom="md"
         justify="center"
         p={64}
-        gap="lg"
+        gap={0}
         bg="linear-gradient(160deg, var(--mantine-color-brand-8) 0%, var(--mantine-color-brand-9) 100%)"
       >
-        <Title order={2} c="white" fz={40} fw={800} lh={1.1} maw={460}>
+        <Title order={2} c="white" fz="2.5rem" fw={800} lh={1} mb="xl" maw={480}>
           Email marketing for Tamil Nadu businesses
         </Title>
         <List
-          spacing="sm"
+          spacing="md"
+          size="lg"
           c="brand.0"
           icon={
-            <ThemeIcon size={22} radius="xl" color="marigold.5" c="dark.9">
-              <IconCheck size={14} />
+            <ThemeIcon size={26} radius="xl" color="marigold.5" c="dark.9">
+              <IconCheck size={16} />
             </ThemeIcon>
           }
         >

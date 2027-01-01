@@ -103,7 +103,7 @@ export function AutomationFormModal({
             }))}
             {...form.getInputProps('templateId')}
           />
-          <Text size="xs" c="dimmed">
+          <Text size="sm" c="dimmed">
             {
               '{{first_name}}, {{last_name}}, {{full_name}}, {{email}} and {{company_name}} are filled in from your contacts.'
             }

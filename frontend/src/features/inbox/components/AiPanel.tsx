@@ -44,7 +44,7 @@ export function AiPanel({ mailboxId, messageId }: { mailboxId: number; messageId
           </Text>
           <Group>
             <Button
-              size="xs"
+              size="sm"
               loading={grant.isPending}
               onClick={() =>
                 grant.mutate({
@@ -74,7 +74,7 @@ export function AiPanel({ mailboxId, messageId }: { mailboxId: number; messageId
             </Text>
           </Group>
           <Button
-            size="compact-xs"
+            size="compact-sm"
             variant="subtle"
             color="gray"
             loading={withdraw.isPending}
@@ -86,7 +86,7 @@ export function AiPanel({ mailboxId, messageId }: { mailboxId: number; messageId
 
         {!result && (
           <Button
-            size="xs"
+            size="sm"
             variant="light"
             loading={analyze.isPending}
             onClick={() => analyze.mutate(messageId)}
@@ -106,7 +106,7 @@ export function AiPanel({ mailboxId, messageId }: { mailboxId: number; messageId
               </Badge>
               {result.needsAttention && <Badge color="red">Needs attention</Badge>}
             </Group>
-            <Text size="xs" c="dimmed">
+            <Text size="sm" c="dimmed">
               {result.priorityReason}
             </Text>
             {result.tasks.length > 0 && (
@@ -123,14 +123,14 @@ export function AiPanel({ mailboxId, messageId }: { mailboxId: number; messageId
         )}
 
         <Textarea
-          size="xs"
+          size="sm"
           placeholder="Optional: what should the reply say?"
           value={instruction}
           onChange={(event) => setInstruction(event.currentTarget.value)}
           maxLength={500}
         />
         <Button
-          size="xs"
+          size="sm"
           variant="default"
           loading={draft.isPending}
           onClick={() => draft.mutate({ messageId, instruction: instruction.trim() || undefined })}

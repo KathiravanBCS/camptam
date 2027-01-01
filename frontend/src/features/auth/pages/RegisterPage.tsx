@@ -52,10 +52,10 @@ export function RegisterPage() {
   return (
     <Stack gap="xl" data-component="register-page">
       <Box>
-        <Title order={1} fz={{ base: 28, md: 34 }}>
+        <Title order={1} fz={{ base: '1.75rem', md: '2.125rem' }} mb="xl">
           Create your account
         </Title>
-        <Text c="dimmed" mt={6}>
+        <Text c="dimmed">
           Send campaigns in Tamil and English, and read every reply in one inbox.
         </Text>
       </Box>
@@ -121,10 +121,10 @@ export function RegisterPage() {
             key={form.key('password')}
             {...form.getInputProps('password')}
           />
-          <Button type="submit" size="md" loading={register.isPending} fullWidth mt="xs">
+          <Button type="submit" size="lg" loading={register.isPending} fullWidth mt="xs">
             Create account
           </Button>
-          <Text fz="sm" ta="center" c="dimmed">
+          <Text ta="center" c="dimmed">
             Already have an account?{' '}
             <Anchor component={Link} to={`/login?${searchParams}`} fw={600}>
               Sign in

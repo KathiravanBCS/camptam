@@ -92,7 +92,7 @@ export function MembersTab({
       cell: ({ row }) =>
         canEdit && row.original.userId !== currentUserId ? (
           <Select
-            size="xs"
+            size="sm"
             aria-label={`Role of ${row.original.email}`}
             data={roleOptions}
             allowDeselect={false}

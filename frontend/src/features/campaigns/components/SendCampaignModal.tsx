@@ -71,7 +71,7 @@ export function SendCampaignModal({ campaign, onClose }: SendCampaignModalProps)
             error={tooSoon ? 'Pick a time at least a minute from now' : undefined}
           />
         )}
-        <Text fz="xs" c="dimmed">
+        <Text fz="sm" c="dimmed">
           People who unsubscribed, bounced or complained are always left out. Every email carries an
           unsubscribe link.
         </Text>

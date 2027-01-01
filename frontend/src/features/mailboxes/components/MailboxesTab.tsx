@@ -198,7 +198,7 @@ export function MailboxesTab({
           />
           <Group>
             <Button
-              size="xs"
+              size="sm"
               disabled={!aiReviewed}
               loading={setOrgAi.isPending}
               onClick={() => setOrgAi.mutate({ enabled: true, reviewed: aiReviewed })}
@@ -206,7 +206,7 @@ export function MailboxesTab({
               Turn on for the organization
             </Button>
             <Button
-              size="xs"
+              size="sm"
               variant="default"
               loading={setOrgAi.isPending}
               onClick={() => setOrgAi.mutate({ enabled: false, reviewed: false })}

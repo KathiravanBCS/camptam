@@ -24,7 +24,7 @@ export function QueryErrorAlert({
       <Group justify="space-between" gap="sm">
         <Text fz="sm">{getErrorMessage(error)}</Text>
         {onRetry && (
-          <Button size="xs" variant="white" color="red" onClick={onRetry}>
+          <Button size="sm" variant="white" color="red" onClick={onRetry}>
             Try again
           </Button>
         )}
