@@ -749,8 +749,10 @@ suite('mail sync, send, AI and automations', () => {
       const later = await send(user.accessToken, box.id, {
         scheduledFor: new Date(Date.now() + 3_600_000).toISOString(),
       });
-      const early = await app.get(MailOutboundService).process(later.body.id);
-      expect(early).toBeUndefined();
+      // Too early: it is asked to come back at the scheduled time, and nothing is sent.
+      await expect(
+        app.get(MailOutboundService).process(later.body.id),
+      ).rejects.toMatchObject({ delayMs: expect.any(Number) });
       expect(calls).toHaveLength(0);
 
       const cancelled = await api(

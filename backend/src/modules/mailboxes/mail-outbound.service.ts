@@ -105,7 +105,11 @@ export class MailOutboundService {
       throw new BadRequestException('Reconnect this mailbox before sending');
     }
 
-    if (!mailbox.grantedScopes.includes('Mail.Send')) {
+    // Drafts need Mail.ReadWrite; mailboxes connected before sending existed lack it.
+    if (
+      !mailbox.grantedScopes.includes('Mail.Send') ||
+      !mailbox.grantedScopes.includes('Mail.ReadWrite')
+    ) {
       throw new BadRequestException(
         'This mailbox was connected without permission to send. Reconnect it.',
       );
@@ -243,7 +247,21 @@ export class MailOutboundService {
        WHERE id = ${outboundId} AND state = 'queued' AND scheduled_for <= NOW()
        RETURNING id`;
 
-    if (claimed.length === 0) return;
+    if (claimed.length === 0) {
+      // Not due yet (clock differences of a moment, or a job that ran early): come back, never drop it.
+      const waiting = await this.prisma.mailOutboundMessage.findFirst({
+        where: { id: BigInt(outboundId), state: 'queued' },
+      });
+
+      if (waiting) {
+        throw new RetryLaterError(
+          'Not due yet',
+          Math.max(1_000, waiting.scheduledFor.getTime() - Date.now()),
+        );
+      }
+
+      return;
+    }
 
     const row = await this.prisma.mailOutboundMessage.findUniqueOrThrow({
       where: { id: BigInt(outboundId) },
