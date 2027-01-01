@@ -17,6 +17,7 @@
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch"
   },
   "dependencies": {
+    "@azure/msal-node": "^7.2.6",
     "@fastify/static": "^10.1.12",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^12.1.1",

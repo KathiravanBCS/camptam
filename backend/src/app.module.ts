@@ -16,6 +16,7 @@ import { ContactsModule } from './modules/contacts/contacts.module';
 import { TemplatesModule } from './modules/templates/templates.module';
 import { EmailModule } from './modules/email/email.module';
 import { JobsModule } from './modules/jobs/jobs.module';
+import { MailboxesModule } from './modules/mailboxes/mailboxes.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { ProvidersModule } from './modules/providers/providers.module';
 import { UnsubscribeModule } from './modules/unsubscribe/unsubscribe.module';
@@ -64,6 +65,7 @@ import { PrismaModule } from './prisma/prisma.module';
     CampaignsModule,
     JobsModule,
     AuditModule,
+    MailboxesModule,
     // Next modules, one folder each under src/modules: more email providers (failover), mailboxes (Gmail and Outlook), inbox (NDJSON streaming), classifier.
   ],
   controllers: [AppController],
