@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -28,6 +29,8 @@ import type {
 } from './dto/mailbox-dtos';
 import {
   classifyMicrosoftError,
+  describeMicrosoftFailure,
+  failureClassifierText,
   MicrosoftConnectError,
 } from './microsoft-errors';
 import {
@@ -54,6 +57,8 @@ export interface CallbackQuery {
 
 @Injectable()
 export class MailboxesService {
+  private readonly logger = new Logger(MailboxesService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly secrets: SecretBoxService,
@@ -188,6 +193,11 @@ export class MailboxesService {
 
     if (query.error) {
       const code = classifyMicrosoftError(query.error, query.error_description);
+      this.logger.warn(
+        `Microsoft sign-in returned an error: ${describeMicrosoftFailure({ errorCode: query.error, message: query.error_description }).name} ${
+          query.error_description?.match(/AADSTS\d+/)?.[0] ?? 'no AADSTS code'
+        } -> ${code}`,
+      );
       await record('failure', 'mailbox.connect.failed', { reason: code });
 
       return fail(code);
@@ -228,9 +238,11 @@ export class MailboxesService {
         scopes: stored.scopeSet,
       });
     } catch (error) {
-      const code = classifyMicrosoftError(
-        undefined,
-        error instanceof Error ? error.message : undefined,
+      const failure = describeMicrosoftFailure(error);
+      const { error: name, description } = failureClassifierText(error);
+      const code = classifyMicrosoftError(name, description);
+      this.logger.warn(
+        `Microsoft code exchange failed: ${failure.name} ${failure.aadstsCode ?? 'no AADSTS code'} -> ${code}`,
       );
       await record('failure', 'mailbox.connect.failed', { reason: code });
 

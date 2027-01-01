@@ -41,6 +41,14 @@ export const mailboxErrorMessages: Record<string, string> = {
     'This kind of Microsoft account cannot be connected. Use a work, school or personal Outlook account that has a mailbox.',
   invalid_request: 'That sign-in link was already used or has expired. Please start again.',
   not_configured: 'Microsoft mailboxes are not set up on this server yet.',
+  client_secret_invalid:
+    'CampTam’s Microsoft client secret is wrong. In Microsoft Entra, copy the secret Value (not the Secret ID) into MICROSOFT_CLIENT_SECRET on the server, then try again.',
+  client_secret_expired:
+    'CampTam’s Microsoft client secret has expired. Create a new secret in Microsoft Entra, put its Value in MICROSOFT_CLIENT_SECRET on the server, then try again.',
+  app_account_types:
+    'The CampTam app in Microsoft Entra does not allow this kind of account. Set its supported account types to include personal Microsoft accounts, then try again.',
+  redirect_uri_mismatch:
+    'The redirect address in Microsoft Entra does not match this server. Add the callback URL to the app’s Web redirect URIs exactly as configured on the server, then try again.',
   sign_in_failed: 'Microsoft sign-in did not complete. Please try again.',
 };
 

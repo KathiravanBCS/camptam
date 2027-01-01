@@ -7,6 +7,10 @@ export const MicrosoftConnectError = {
   UnsupportedAccount: 'unsupported_account',
   InvalidRequest: 'invalid_request',
   NotConfigured: 'not_configured',
+  ClientSecretInvalid: 'client_secret_invalid',
+  ClientSecretExpired: 'client_secret_expired',
+  AppAccountTypes: 'app_account_types',
+  RedirectUriMismatch: 'redirect_uri_mismatch',
   SignInFailed: 'sign_in_failed',
 } as const;
 
@@ -30,7 +34,29 @@ export function classifyMicrosoftError(
     return MicrosoftConnectError.ConditionalAccess;
   }
 
-  if (/AADSTS(50020|50194|50196|700016|50059|90002)\b/.test(text)) {
+  if (/AADSTS7000215\b/.test(text)) {
+    return MicrosoftConnectError.ClientSecretInvalid;
+  }
+
+  if (/AADSTS7000222\b/.test(text)) {
+    return MicrosoftConnectError.ClientSecretExpired;
+  }
+
+  if (
+    /AADSTS(50011|900971)\b/.test(text) ||
+    error === 'redirect_uri_mismatch'
+  ) {
+    return MicrosoftConnectError.RedirectUriMismatch;
+  }
+
+  if (
+    /AADSTS(700016|700025|700054)\b/.test(text) ||
+    error === 'unauthorized_client'
+  ) {
+    return MicrosoftConnectError.AppAccountTypes;
+  }
+
+  if (/AADSTS(50020|50194|50196|50059|90002)\b/.test(text)) {
     return MicrosoftConnectError.UnsupportedAccount;
   }
 
@@ -45,4 +71,39 @@ export function classifyMicrosoftError(
   }
 
   return MicrosoftConnectError.SignInFailed;
+}
+
+export interface MicrosoftFailureDetails {
+  /** MSAL's or Microsoft's error name, for example `invalid_client` or `ServerError`. Never contains secrets. */
+  name: string;
+  /** The AADSTS number (for example `AADSTS7000215`), or null when Microsoft sent none. */
+  aadstsCode: string | null;
+}
+
+/** The error name and AADSTS number of a failed sign-in. Only these two values are safe to log: the message can quote request details. */
+export function describeMicrosoftFailure(
+  error: unknown,
+): MicrosoftFailureDetails {
+  const fields = error as {
+    name?: unknown;
+    errorCode?: unknown;
+    message?: unknown;
+  } | null;
+  const text = (value: unknown) => (typeof value === 'string' ? value : '');
+  const errorCode = text(fields?.errorCode);
+  const name = errorCode || text(fields?.name) || 'unknown_error';
+  const aadstsCode =
+    `${errorCode} ${text(fields?.message)}`.match(/AADSTS\d+/)?.[0] ?? null;
+
+  return { name: name.replace(/[^\w.-]/g, '').slice(0, 80), aadstsCode };
+}
+
+/** The text the classifier reads: only Microsoft's error name and code, not the whole message. */
+export function failureClassifierText(error: unknown): {
+  error: string | undefined;
+  description: string | undefined;
+} {
+  const { name, aadstsCode } = describeMicrosoftFailure(error);
+
+  return { error: name, description: aadstsCode ?? undefined };
 }
