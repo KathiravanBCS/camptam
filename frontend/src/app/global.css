@@ -41,3 +41,104 @@
 .mantine-Paper-root[data-with-border] {
   box-shadow: none;
 }
+
+/* Type: crisp text, aligned digits in tables and stats, balanced headings. */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+table,
+[data-tabular] {
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+
+/* Buttons: 16px labels at the normal sizes, 14px only for the compact toolbar sizes; never underlined. */
+.mantine-Button-root {
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.mantine-Button-root[data-size='md'],
+.mantine-Button-root[data-size='lg'] {
+  --button-fz: var(--mantine-font-size-md);
+  --button-height: 2.5rem;
+}
+
+@media (pointer: coarse) {
+  .mantine-Button-root[data-size='md'],
+  .mantine-Button-root[data-size='sm'],
+  .mantine-ActionIcon-root {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* Menu links: 44px rows, muted until hovered, current page in bold ink on a soft brand fill. */
+.mantine-NavLink-root {
+  min-height: 2.75rem;
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-md);
+  transition: background-color 150ms ease;
+}
+
+.mantine-NavLink-label {
+  font-size: var(--mantine-font-size-md);
+}
+
+.mantine-NavLink-root[data-active]::before {
+  inset-inline-start: 0;
+  top: 10px;
+  bottom: 10px;
+}
+
+/* Tabs: a quiet underline row that scrolls instead of wrapping on phones. */
+.mantine-Tabs-list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mantine-Tabs-tab {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  white-space: nowrap;
+}
+
+.mantine-Tabs-tab[data-active] {
+  font-weight: 600;
+}
+
+/* Page frame: content never stretches past a readable width on very large screens. */
+.page-frame {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Helper and error text under fields stay at the 14px floor. */
+.mantine-InputWrapper-description,
+.mantine-InputWrapper-error {
+  font-size: var(--mantine-font-size-sm);
+  margin-top: 4px;
+}

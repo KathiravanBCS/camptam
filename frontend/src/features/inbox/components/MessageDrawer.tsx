@@ -49,7 +49,7 @@ export function MessageDrawer({ mailboxId, messageId, onClose, onReconnect }: Me
             <Text fz="sm" mb="sm">
               Microsoft asked this mailbox to sign in again.
             </Text>
-            <Button size="xs" onClick={onReconnect}>
+            <Button size="sm" onClick={onReconnect}>
               Reconnect mailbox
             </Button>
           </Alert>
@@ -93,7 +93,7 @@ export function MessageDrawer({ mailboxId, messageId, onClose, onReconnect }: Me
 
           <Group>
             <Button
-              size="xs"
+              size="sm"
               variant="light"
               leftSection={<IconArrowBackUp size={14} />}
               disabled={!detail.from || mailboxId === null}
@@ -134,7 +134,7 @@ export function MessageDrawer({ mailboxId, messageId, onClose, onReconnect }: Me
                     </Badge>
                   ))}
               </Group>
-              <Text fz="xs" c="dimmed">
+              <Text fz="sm" c="dimmed">
                 Attachment download is coming in a later update.
               </Text>
             </>

@@ -152,7 +152,7 @@ export function InboxPage() {
           <Text fz="sm" mb="sm">
             Microsoft needs {mailbox.emailAddress} to sign in again before mail can load.
           </Text>
-          <Button size="xs" loading={connect.isPending} onClick={() => connect.mutate(mailbox.id)}>
+          <Button size="sm" loading={connect.isPending} onClick={() => connect.mutate(mailbox.id)}>
             Reconnect mailbox
           </Button>
         </Alert>
@@ -161,7 +161,7 @@ export function InboxPage() {
       <Group mb="sm" gap="md" align="flex-end">
         <Select
           label="Mailbox"
-          size="xs"
+          size="sm"
           allowDeselect={false}
           data={usable.map((item) => ({ value: String(item.id), label: item.emailAddress }))}
           value={mailbox ? String(mailbox.id) : null}
@@ -171,7 +171,7 @@ export function InboxPage() {
           }}
         />
         <SegmentedControl
-          size="xs"
+          size="sm"
           value={folder}
           onChange={(value) => setFolder(value as MailFolder)}
           data={folders.map((item) => ({ value: item, label: mailFolderLabels[item] }))}
@@ -215,7 +215,7 @@ export function InboxPage() {
         <Group justify="center" mt="sm">
           <Button
             variant="default"
-            size="xs"
+            size="sm"
             loading={messages.isFetchingNextPage}
             onClick={() => void messages.fetchNextPage()}
           >

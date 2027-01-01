@@ -37,12 +37,10 @@ export function LoginPage() {
   return (
     <Stack gap="xl" data-component="login-page">
       <Box>
-        <Title order={1} fz={{ base: 28, md: 34 }}>
+        <Title order={1} fz={{ base: '1.75rem', md: '2.125rem' }} mb="xl">
           Welcome back
         </Title>
-        <Text c="dimmed" mt={6}>
-          Sign in to manage your campaigns and inbox.
-        </Text>
+        <Text c="dimmed">Sign in to manage your campaigns and inbox.</Text>
       </Box>
 
       <Box
@@ -73,10 +71,10 @@ export function LoginPage() {
             key={form.key('password')}
             {...form.getInputProps('password')}
           />
-          <Button type="submit" size="md" loading={login.isPending} fullWidth mt="xs">
+          <Button type="submit" size="lg" loading={login.isPending} fullWidth mt="xs">
             Sign in
           </Button>
-          <Text fz="sm" ta="center" c="dimmed">
+          <Text ta="center" c="dimmed">
             New to CampTam?{' '}
             <Anchor component={Link} to={`/register?${searchParams}`} fw={600}>
               Create an account

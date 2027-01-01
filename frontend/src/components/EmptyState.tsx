@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import { Box, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 
 interface EmptyStateProps {
   icon: ReactNode;
@@ -10,17 +10,17 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
-    <Stack align="center" ta="center" gap="sm" py={64} data-component="empty-state">
-      <ThemeIcon size={96} radius="xl" variant="light">
+    <Stack align="center" ta="center" gap={0} py={64} px="md" data-component="empty-state">
+      <ThemeIcon size={72} radius="xl" variant="light" mb="lg">
         {icon}
       </ThemeIcon>
-      <Title order={2} fz={28} lh={1.15} mt="sm">
+      <Title order={2} fz="1.75rem" lh={1} mb="xs">
         {title}
       </Title>
-      <Text c="dimmed" maw={420}>
+      <Text c="dimmed" maw={440} mb="lg">
         {description}
       </Text>
-      {action}
+      {action && <Box>{action}</Box>}
     </Stack>
   );
 }

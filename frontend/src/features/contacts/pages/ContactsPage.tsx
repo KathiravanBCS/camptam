@@ -161,7 +161,7 @@ export function ContactsPage() {
         onGlobalFilterChange={(value) => updateQuery({ q: value.trim() || undefined, page: 1 })}
         toolbarActions={
           <Select
-            size="xs"
+            size="sm"
             w={160}
             aria-label="Filter by status"
             allowDeselect={false}

@@ -183,7 +183,7 @@ export function CampaignsPage() {
         onGlobalFilterChange={(value) => updateQuery({ q: value.trim() || undefined, page: 1 })}
         toolbarActions={
           <Select
-            size="xs"
+            size="sm"
             w={150}
             aria-label="Filter by status"
             allowDeselect={false}

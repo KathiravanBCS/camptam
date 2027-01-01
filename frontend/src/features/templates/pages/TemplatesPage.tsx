@@ -136,7 +136,7 @@ export function TemplatesPage() {
         toolbarActions={
           <Group gap="xs" wrap="nowrap">
             <Select
-              size="xs"
+              size="sm"
               w={150}
               aria-label="Filter by category"
               allowDeselect={false}
@@ -156,7 +156,7 @@ export function TemplatesPage() {
               ]}
             />
             <Select
-              size="xs"
+              size="sm"
               w={140}
               aria-label="Filter by status"
               allowDeselect={false}

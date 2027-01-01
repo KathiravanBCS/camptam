@@ -83,7 +83,7 @@ function Stat({ label, value, of }: { label: string; value: number; of?: number 
       <Text fz="xs" c="dimmed" tt="uppercase">
         {label}
       </Text>
-      <Text fz={22} fw={600}>
+      <Text fz="1.375rem" fw={600} data-tabular>
         {value.toLocaleString('en-IN')}
         <Text span fz="xs" c="dimmed">
           {percent}
@@ -166,7 +166,7 @@ export function CampaignDetailDrawer({
           }
           toolbarActions={
             <Select
-              size="xs"
+              size="sm"
               w={160}
               aria-label="Filter by status"
               placeholder="All statuses"

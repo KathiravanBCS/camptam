@@ -8,20 +8,27 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
+/** Page title block. The title and its one-line description stay a tight pair; 24px separates the block from the page. */
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <Group justify="space-between" align="flex-start" gap="md" mb="lg" data-component="page-header">
-      <Box>
-        <Title order={1} fz={24}>
-          {title}
-        </Title>
+    <Group
+      justify="space-between"
+      align="flex-end"
+      gap="md"
+      mb="lg"
+      pb="md"
+      style={{ borderBottom: '1px solid var(--app-color-border)' }}
+      data-component="page-header"
+    >
+      <Box maw={720}>
+        <Title order={1}>{title}</Title>
         {description && (
-          <Text c="dimmed" fz="sm" mt={4}>
+          <Text c="dimmed" mt="xs" maw={640}>
             {description}
           </Text>
         )}
       </Box>
-      {actions && <Group gap="xs">{actions}</Group>}
+      {actions && <Group gap="sm">{actions}</Group>}
     </Group>
   );
 }
