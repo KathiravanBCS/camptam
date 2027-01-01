@@ -8,6 +8,8 @@ export const defaultMicrosoftScopes = [
   'offline_access',
   'User.Read',
   'Mail.Read',
+  // Drafts (the safe draft-then-send path) need Mail.ReadWrite.
+  'Mail.ReadWrite',
   'Mail.Send',
 ];
 
@@ -72,5 +74,9 @@ export const microsoftConfig = registerAs('microsoft', () => {
     redirectUri,
     frontendUrl: frontendUrl || 'http://localhost:3030',
     scopes,
+    // Where Microsoft sends change notifications. Must be public https (Microsoft checks it when subscribing).
+    webhookBaseUrl: (
+      process.env.MICROSOFT_WEBHOOK_URL ?? `${publicApiUrl}/webhooks/microsoft`
+    ).replace(/\/+$/, ''),
   };
 });
