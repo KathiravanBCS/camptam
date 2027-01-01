@@ -52,15 +52,27 @@ class FakeMicrosoft implements MicrosoftIdentityClient {
     });
   }
 
-  exchangeCode() {
+  /** Like MSAL: the id token's nonce must equal the nonce the server passes in. */
+  exchangeCode(input: { nonce: string }) {
     if (this.next instanceof Error) return Promise.reject(this.next);
+
+    const tokenNonce =
+      'nonce' in this.next ? this.next.nonce : (this.lastAuth?.nonce ?? null);
+
+    if (input.nonce !== tokenNonce) {
+      return Promise.reject(
+        Object.assign(new Error('nonce_mismatch: nonce mismatch'), {
+          errorCode: 'nonce_mismatch',
+        }),
+      );
+    }
 
     return Promise.resolve({
       tenantId: 'tenant-1',
       accountId: 'oid-1',
       email: 'Person@Contoso.com',
       displayName: 'A Person',
-      nonce: this.lastAuth?.nonce ?? null,
+      nonce: tokenNonce,
       audience: clientId,
       grantedScopes: ['User.Read', 'Mail.Read', 'Mail.Send'],
       tokenCache: '{"RefreshToken":{"secret":"very-secret-refresh-token"}}',

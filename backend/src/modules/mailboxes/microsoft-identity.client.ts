@@ -32,6 +32,8 @@ export interface MicrosoftIdentityClient {
   exchangeCode(input: {
     code: string;
     codeVerifier: string;
+    /** The nonce sent at sign-in. MSAL rejects the id token unless its nonce equals this. */
+    nonce: string;
     scopes: string[];
   }): Promise<MicrosoftTokenResult>;
   /** A fresh access token from the stored cache. Throws ReauthRequiredError when sign-in is needed again. */
@@ -110,12 +112,14 @@ export class MsalIdentityClient implements MicrosoftIdentityClient {
   async exchangeCode(input: {
     code: string;
     codeVerifier: string;
+    nonce: string;
     scopes: string[];
   }): Promise<MicrosoftTokenResult> {
     const app = this.app();
     const result = await app.acquireTokenByCode({
       code: input.code,
       codeVerifier: input.codeVerifier,
+      nonce: input.nonce,
       redirectUri: this.config.redirectUri,
       scopes: this.requestScopes(input.scopes),
     });
