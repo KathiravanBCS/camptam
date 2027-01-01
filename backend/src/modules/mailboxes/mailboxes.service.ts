@@ -37,6 +37,7 @@ import {
   MICROSOFT_IDENTITY,
   type MicrosoftIdentityClient,
 } from './microsoft-identity.client';
+import { nonceForVerifier } from './oauth-nonce';
 import { microsoftConfig, personalAccountTenantId } from './microsoft.config';
 
 const stateLifetimeMs = 10 * 60_000;
@@ -110,8 +111,8 @@ export class MailboxesService {
     }
 
     const state = randomBytes(32).toString('base64url');
-    const nonce = randomBytes(32).toString('base64url');
     const verifier = randomBytes(48).toString('base64url');
+    const nonce = nonceForVerifier(verifier);
     const challenge = createHash('sha256').update(verifier).digest('base64url');
 
     await this.prisma.oAuthState.create({
@@ -232,9 +233,11 @@ export class MailboxesService {
     let tokens;
 
     try {
+      const codeVerifier = this.secrets.decrypt(stored.pkceVerifierEncrypted);
       tokens = await this.microsoft.exchangeCode({
         code: query.code,
-        codeVerifier: this.secrets.decrypt(stored.pkceVerifierEncrypted),
+        codeVerifier,
+        nonce: nonceForVerifier(codeVerifier),
         scopes: stored.scopeSet,
       });
     } catch (error) {
