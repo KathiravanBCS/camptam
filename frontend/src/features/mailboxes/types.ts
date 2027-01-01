@@ -98,3 +98,69 @@ export interface MessagesQuery {
   unread?: boolean;
   cursor?: string;
 }
+
+export type OutboundState =
+  'queued' | 'submitting' | 'accepted' | 'unknown' | 'failed' | 'cancelled';
+
+export interface OutboundMessage {
+  id: number;
+  kind: 'new' | 'reply' | 'automation';
+  state: OutboundState;
+  to: string[];
+  subject: string;
+  scheduledFor: string;
+  submittedAt: string | null;
+  errorCode: string | null;
+  createdAt: string;
+}
+
+export interface SendMailInput {
+  to: string[];
+  cc?: string[];
+  subject: string;
+  bodyHtml: string;
+  idempotencyKey: string;
+  replyToMessageId?: string;
+}
+
+/** What we can honestly say: Microsoft accepted it, not that the recipient received it. */
+export const outboundStateLabels: Record<OutboundState, string> = {
+  queued: 'Waiting to send',
+  submitting: 'Sending',
+  accepted: 'Sent from your mailbox',
+  unknown: 'Checking with Microsoft (do not resend)',
+  failed: 'Not sent',
+  cancelled: 'Cancelled',
+};
+
+export interface AiConsentStatus {
+  availableOnServer: boolean;
+  enabledForOrganization: boolean;
+  status: 'none' | 'granted' | 'withdrawn';
+  consentVersion: string;
+  consentText: string;
+  consentTextHash: string;
+  providerName: string;
+}
+
+export interface AiTask {
+  title: string;
+  dueDate: string | null;
+}
+
+export interface MessageAnalysis {
+  summary: string;
+  category: string;
+  priority: 'critical' | 'high' | 'normal' | 'low';
+  priorityReason: string;
+  sentiment: 'positive' | 'neutral' | 'negative';
+  needsAttention: boolean;
+  tasks: AiTask[];
+  cached: boolean;
+}
+
+export interface ReplyDraft {
+  draftId: string;
+  replyText: string;
+  webLink: string | null;
+}

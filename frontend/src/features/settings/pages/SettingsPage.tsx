@@ -1,6 +1,14 @@
 import { Tabs } from '@mantine/core';
-import { IconBuilding, IconInbox, IconMail, IconUser, IconUsers } from '@tabler/icons-react';
+import {
+  IconBuilding,
+  IconInbox,
+  IconMail,
+  IconRobot,
+  IconUser,
+  IconUsers,
+} from '@tabler/icons-react';
 import { useSearchParams } from 'react-router';
+import { AutomationsTab } from '@/features/automations/components/AutomationsTab';
 import { MailboxesTab } from '@/features/mailboxes/components/MailboxesTab';
 import { PageHeader } from '@/components/PageHeader';
 import { useSession } from '@/features/auth/api/useSession';
@@ -10,7 +18,7 @@ import { MembersTab } from '@/features/settings/components/MembersTab';
 import { OrganizationTab } from '@/features/settings/components/OrganizationTab';
 import { ProfileTab } from '@/features/settings/components/ProfileTab';
 
-const tabs = ['profile', 'organization', 'members', 'email', 'mailboxes'] as const;
+const tabs = ['profile', 'organization', 'members', 'email', 'mailboxes', 'automations'] as const;
 
 export function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -47,6 +55,9 @@ export function SettingsPage() {
           <Tabs.Tab value="mailboxes" leftSection={<IconInbox size={16} />}>
             Mailboxes
           </Tabs.Tab>
+          <Tabs.Tab value="automations" leftSection={<IconRobot size={16} />}>
+            Automations
+          </Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="profile">
           <ProfileTab user={user} />
@@ -61,7 +72,10 @@ export function SettingsPage() {
           <EmailTab canEdit={canEdit} />
         </Tabs.Panel>
         <Tabs.Panel value="mailboxes">
-          <MailboxesTab canConnect={organization.role !== 'member'} />
+          <MailboxesTab canConnect={organization.role !== 'member'} canAdminister={canEdit} />
+        </Tabs.Panel>
+        <Tabs.Panel value="automations">
+          <AutomationsTab />
         </Tabs.Panel>
       </Tabs>
     </>

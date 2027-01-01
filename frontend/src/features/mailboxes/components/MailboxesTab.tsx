@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Group, Stack, Switch, Text, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  Stack,
+  Switch,
+  Text,
+  Title,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconBrandWindows, IconPlugConnectedX, IconRefresh } from '@tabler/icons-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useSearchParams } from 'react-router';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useSetOrganizationAi } from '@/features/inbox/api/useMailActions';
 import { AppDataGrid } from '@/components/data-grid/AppDataGrid';
 import {
   useConnectMicrosoft,
@@ -20,13 +31,22 @@ import {
 } from '@/features/mailboxes/types';
 
 /** Connect, reconnect, pause and disconnect Microsoft mailboxes. Nothing is read until sync is switched on. */
-export function MailboxesTab({ canConnect }: { canConnect: boolean }) {
+export function MailboxesTab({
+  canConnect,
+  canAdminister = false,
+}: {
+  canConnect: boolean;
+  canAdminister?: boolean;
+}) {
   const mailboxes = useMailboxes();
   const config = useMailboxConfig();
   const connect = useConnectMicrosoft();
   const setSync = useSetMailboxSync();
   const disconnect = useDisconnectMailbox();
   const [dropping, setDropping] = useState<Mailbox | null>(null);
+  const [deleteCopies, setDeleteCopies] = useState(true);
+  const [aiReviewed, setAiReviewed] = useState(false);
+  const setOrgAi = useSetOrganizationAi();
   const [searchParams, setSearchParams] = useSearchParams();
   const returned = searchParams.get('mailbox');
   const errorCode = searchParams.get('mailbox_error');
@@ -163,15 +183,75 @@ export function MailboxesTab({ canConnect }: { canConnect: boolean }) {
           },
         ]}
       />
+      {canAdminister && (
+        <Stack gap="xs" mt="md">
+          <Title order={5}>AI help for mail</Title>
+          <Text size="sm" c="dimmed" maw={640}>
+            Lets people who agree for their own mailbox get summaries, priorities and reply drafts.
+            The text of the messages they choose is sent to the AI provider (Groq). Only turn it on
+            after you have read the provider’s terms on data storage and model training.
+          </Text>
+          <Checkbox
+            label="I have reviewed the AI provider’s data terms"
+            checked={aiReviewed}
+            onChange={(event) => setAiReviewed(event.currentTarget.checked)}
+          />
+          <Group>
+            <Button
+              size="xs"
+              disabled={!aiReviewed}
+              loading={setOrgAi.isPending}
+              onClick={() => setOrgAi.mutate({ enabled: true, reviewed: aiReviewed })}
+            >
+              Turn on for the organization
+            </Button>
+            <Button
+              size="xs"
+              variant="default"
+              loading={setOrgAi.isPending}
+              onClick={() => setOrgAi.mutate({ enabled: false, reviewed: false })}
+            >
+              Turn off
+            </Button>
+          </Group>
+        </Stack>
+      )}
       {dropping && (
-        <ConfirmDialog
-          title="Disconnect mailbox"
-          message={`Disconnect ${dropping.emailAddress}? CampTam forgets the Microsoft access and stops synchronizing. You can also remove CampTam in your Microsoft account’s app permissions.`}
-          confirmLabel="Disconnect"
-          loading={disconnect.isPending}
-          onConfirm={() => disconnect.mutate(dropping.id, { onSuccess: () => setDropping(null) })}
-          onClose={() => setDropping(null)}
-        />
+        <Modal opened onClose={() => setDropping(null)} title="Disconnect mailbox" centered>
+          <Stack>
+            <Text size="sm">
+              Disconnect {dropping.emailAddress}? CampTam forgets the Microsoft access, stops
+              synchronizing and switches off its automations. You can also remove CampTam in your
+              Microsoft account’s app permissions.
+            </Text>
+            <Checkbox
+              label="Also delete the copies CampTam made (message headers and AI results)"
+              checked={deleteCopies}
+              onChange={(event) => setDeleteCopies(event.currentTarget.checked)}
+            />
+            <Group justify="flex-end">
+              <Button
+                variant="default"
+                onClick={() => setDropping(null)}
+                disabled={disconnect.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="red"
+                loading={disconnect.isPending}
+                onClick={() =>
+                  disconnect.mutate(
+                    { id: dropping.id, deleteData: deleteCopies },
+                    { onSuccess: () => setDropping(null) },
+                  )
+                }
+              >
+                Disconnect
+              </Button>
+            </Group>
+          </Stack>
+        </Modal>
       )}
     </Stack>
   );

@@ -51,7 +51,8 @@ export const useDisconnectMailbox = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: number) => api.mailboxes.disconnect(id),
+    mutationFn: ({ id, deleteData }: { id: number; deleteData: boolean }) =>
+      api.mailboxes.disconnect(id, deleteData),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: mailboxKeys.list });
       notifications.show({

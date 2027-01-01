@@ -14,6 +14,9 @@ import {
 } from '../../common/constants/organization-roles';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request';
 import type { MailboxConnection } from '../../generated/prisma/client';
+import { JobsService } from '../jobs/jobs.service';
+import { GraphSubscriptionsService } from './graph-subscriptions.service';
+import { MailDataService } from './mail-data.service';
 import { MailboxAccessService } from './mailbox-access.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailAuditService } from '../audit/mail-audit.service';
@@ -56,6 +59,9 @@ export class MailboxesService {
     private readonly secrets: SecretBoxService,
     private readonly audit: MailAuditService,
     private readonly access: MailboxAccessService,
+    private readonly jobs: JobsService,
+    private readonly subscriptions: GraphSubscriptionsService,
+    private readonly mailData: MailDataService,
     @Inject(MICROSOFT_IDENTITY)
     private readonly microsoft: MicrosoftIdentityClient,
     @Inject(microsoftConfig.KEY)
@@ -323,12 +329,41 @@ export class MailboxesService {
       status: 'success',
     });
 
+    if (dto.enabled) {
+      const payload = {
+        organizationId: actor.organizationId,
+        mailboxId: Number(mailbox.id),
+      };
+      const options = { organizationId: actor.organizationId };
+
+      await this.jobs.enqueue('mail.sync', payload, {
+        ...options,
+        dedupeKey: `sync:${mailbox.id}`,
+      });
+      await this.jobs.enqueue('mail.subscription.ensure', payload, {
+        ...options,
+        dedupeKey: `subscribe:${mailbox.id}`,
+      });
+    } else {
+      await this.subscriptions.removeAll(mailbox.organizationId, mailbox.id);
+    }
+
     return this.toDto(updated, actor);
   }
 
-  /** Forgets the tokens and stops everything for this mailbox. Synced copies are handled in a later step. */
-  async disconnect(actor: AuthenticatedUser, mailboxId: number): Promise<void> {
+  /**
+   * Forgets the tokens and stops everything for this mailbox: Microsoft notifications, automations and (by
+   * default) the copies of mail and AI results CampTam made. `deleteData: false` keeps those copies.
+   */
+  async disconnect(
+    actor: AuthenticatedUser,
+    mailboxId: number,
+    deleteData = true,
+  ): Promise<void> {
     const mailbox = await this.getOwnMailbox(actor, mailboxId);
+
+    // Needs the token, so before it is deleted. Best effort: Microsoft expires it anyway.
+    await this.subscriptions.removeAll(mailbox.organizationId, mailbox.id);
 
     await this.prisma.$transaction(async (tx) => {
       await tx.mailboxCredential.deleteMany({
@@ -344,6 +379,19 @@ export class MailboxesService {
       });
     });
     this.access.forget(mailbox.id);
+    await this.prisma.mailAutomation.updateMany({
+      where: {
+        organizationId: mailbox.organizationId,
+        mailboxConnectionId: mailbox.id,
+        enabled: true,
+      },
+      data: { enabled: false, nextRunAt: null },
+    });
+
+    if (deleteData) {
+      await this.mailData.purgeMailbox(mailbox.organizationId, mailbox.id);
+    }
+
     await this.audit.record({
       organizationId: actor.organizationId,
       userId: actor.id,

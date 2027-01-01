@@ -44,6 +44,17 @@ export const apiEndpoints = {
     validateSender: (id: number) => `/sender-identities/${id}/validate`,
     refreshSender: (id: number) => `/sender-identities/${id}/refresh`,
   },
+  mailSettings: {
+    ai: '/mail-settings/ai',
+  },
+  automations: {
+    list: '/mail-automations',
+    automation: (id: number) => `/mail-automations/${id}`,
+    enabled: (id: number) => `/mail-automations/${id}/enabled`,
+    runs: (id: number) => `/mail-automations/${id}/runs`,
+    approve: (id: number, runId: number) => `/mail-automations/${id}/runs/${runId}/approve`,
+    reject: (id: number, runId: number) => `/mail-automations/${id}/runs/${runId}/reject`,
+  },
   mailboxes: {
     list: '/mailboxes',
     config: '/mailboxes/config',
@@ -52,6 +63,15 @@ export const apiEndpoints = {
     sync: (id: number) => `/mailboxes/${id}/sync`,
     mailbox: (id: number) => `/mailboxes/${id}`,
     messages: (id: number) => `/mailboxes/${id}/messages`,
+    outbound: (id: number) => `/mailboxes/${id}/outbound`,
+    cancelOutbound: (id: number, outboundId: number) =>
+      `/mailboxes/${id}/outbound/${outboundId}/cancel`,
+    aiConsent: (id: number) => `/mailboxes/${id}/ai/consent`,
+    aiWithdraw: (id: number) => `/mailboxes/${id}/ai/consent/withdraw`,
+    analyze: (id: number, messageId: string) =>
+      `/mailboxes/${id}/messages/${encodeURIComponent(messageId)}/ai/analyze`,
+    replyDraft: (id: number, messageId: string) =>
+      `/mailboxes/${id}/messages/${encodeURIComponent(messageId)}/ai/reply-draft`,
     message: (id: number, messageId: string) =>
       `/mailboxes/${id}/messages/${encodeURIComponent(messageId)}`,
     conversation: (id: number, conversationId: string) =>

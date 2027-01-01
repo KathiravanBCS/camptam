@@ -1,5 +1,8 @@
 import { Alert, Badge, Button, Divider, Drawer, Group, Loader, Stack, Text } from '@mantine/core';
-import { IconAlertCircle, IconPaperclip } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowBackUp, IconPaperclip } from '@tabler/icons-react';
+import { useState } from 'react';
+import { AiPanel } from '@/features/inbox/components/AiPanel';
+import { ComposeModal } from '@/features/inbox/components/ComposeModal';
 import { useMessage, needsReconnect } from '@/features/inbox/api/useMessages';
 import type { MailAddress } from '@/features/mailboxes/types';
 import { getErrorMessage } from '@/shared/api/api-client';
@@ -28,6 +31,7 @@ const frameDocument = (html: string) =>
 export function MessageDrawer({ mailboxId, messageId, onClose, onReconnect }: MessageDrawerProps) {
   const message = useMessage(mailboxId, messageId);
   const detail = message.data;
+  const [replying, setReplying] = useState(false);
 
   return (
     <Drawer
@@ -87,6 +91,22 @@ export function MessageDrawer({ mailboxId, messageId, onClose, onReconnect }: Me
             </Alert>
           )}
 
+          <Group>
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<IconArrowBackUp size={14} />}
+              disabled={!detail.from || mailboxId === null}
+              onClick={() => setReplying(true)}
+            >
+              Reply
+            </Button>
+          </Group>
+
+          {mailboxId !== null && messageId !== null && (
+            <AiPanel mailboxId={mailboxId} messageId={messageId} />
+          )}
+
           <Divider />
 
           <iframe
@@ -120,6 +140,14 @@ export function MessageDrawer({ mailboxId, messageId, onClose, onReconnect }: Me
             </>
           )}
         </Stack>
+      )}
+      {replying && detail?.from && mailboxId !== null && (
+        <ComposeModal
+          mailboxId={mailboxId}
+          fromAddress="your mailbox"
+          reply={{ messageId: detail.id, to: detail.from.email, subject: detail.subject }}
+          onClose={() => setReplying(false)}
+        />
       )}
     </Drawer>
   );

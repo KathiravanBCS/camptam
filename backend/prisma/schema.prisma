@@ -959,3 +959,193 @@ model MailAuditLog {
   @@index([organizationId, occurredAt(sort: Desc)], map: "ix_mal_org_time")
   @@map("mail_audit_logs")
 }
+
+// Steps D to G. Relations are enforced by the database (composite foreign keys); the models carry ids only.
+
+model MailboxMessage {
+  id                  BigInt    @id(map: "pk_mailbox_messages") @default(autoincrement())
+  organizationId      BigInt    @map("organization_id")
+  mailboxConnectionId BigInt    @map("mailbox_connection_id")
+  providerMessageId   String    @map("provider_message_id") @db.VarChar(400)
+  internetMessageId   String?   @map("internet_message_id") @db.VarChar(998)
+  conversationId      String?   @map("conversation_id") @db.VarChar(400)
+  folder              String    @db.VarChar(12)
+  subject             String    @default("") @db.VarChar(998)
+  fromAddress         String?   @map("from_address") @db.VarChar(320)
+  fromName            String?   @map("from_name") @db.VarChar(300)
+  toAddresses         Json      @default("[]") @map("to_addresses")
+  ccAddresses         Json      @default("[]") @map("cc_addresses")
+  receivedAt          DateTime? @map("received_at") @db.Timestamptz(6)
+  sentAt              DateTime? @map("sent_at") @db.Timestamptz(6)
+  bodyPreview         String    @default("") @map("body_preview") @db.VarChar(600)
+  hasAttachments      Boolean   @default(false) @map("has_attachments")
+  isRead              Boolean   @default(false) @map("is_read")
+  importance          String    @default("normal") @db.VarChar(8)
+  isRemoved           Boolean   @default(false) @map("is_removed")
+  createdDate         DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedDate        DateTime? @map("modified_date") @db.Timestamptz(6)
+
+  @@unique([mailboxConnectionId, providerMessageId], map: "uq_mailbox_messages_provider")
+  @@map("mailbox_messages")
+}
+
+model MailboxSyncState {
+  id                  BigInt    @id(map: "pk_mailbox_sync_states") @default(autoincrement())
+  organizationId      BigInt    @map("organization_id")
+  mailboxConnectionId BigInt    @map("mailbox_connection_id")
+  folder              String    @db.VarChar(12)
+  deltaLinkEncrypted  String?   @map("delta_link_encrypted")
+  lastSyncAt          DateTime? @map("last_sync_at") @db.Timestamptz(6)
+  status              String    @default("idle") @db.VarChar(12)
+  lastError           String?   @map("last_error") @db.VarChar(300)
+  resyncCount         Int       @default(0) @map("resync_count")
+  createdDate         DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedDate        DateTime? @map("modified_date") @db.Timestamptz(6)
+
+  @@unique([mailboxConnectionId, folder], map: "uq_mailbox_sync_states_folder")
+  @@map("mailbox_sync_states")
+}
+
+model GraphSubscription {
+  id                  BigInt    @id(map: "pk_graph_subscriptions") @default(autoincrement())
+  organizationId      BigInt    @map("organization_id")
+  mailboxConnectionId BigInt    @map("mailbox_connection_id")
+  subscriptionId      String    @unique(map: "uq_graph_subscriptions_sub") @map("subscription_id") @db.VarChar(100)
+  resource            String    @db.VarChar(200)
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz(6)
+  clientStateHash     String    @map("client_state_hash") @db.VarChar(64)
+  status              String    @default("active") @db.VarChar(12)
+  lastRenewedAt       DateTime? @map("last_renewed_at") @db.Timestamptz(6)
+  createdDate         DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+
+  @@map("graph_subscriptions")
+}
+
+model GraphNotificationEvent {
+  id             BigInt   @id(map: "pk_graph_notification_events") @default(autoincrement())
+  subscriptionId String   @map("subscription_id") @db.VarChar(100)
+  dedupeHash     String   @map("dedupe_hash") @db.VarChar(64)
+  changeType     String   @map("change_type") @db.VarChar(30)
+  receivedAt     DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@unique([subscriptionId, dedupeHash], map: "uq_gne_dedupe")
+  @@map("graph_notification_events")
+}
+
+model MailSettings {
+  id                   BigInt    @id(map: "pk_mail_settings") @default(autoincrement())
+  organizationId       BigInt    @unique(map: "uq_mail_settings_org") @map("organization_id")
+  aiEnabled            Boolean   @default(false) @map("ai_enabled")
+  aiEnabledBy          BigInt?   @map("ai_enabled_by")
+  aiEnabledAt          DateTime? @map("ai_enabled_at") @db.Timestamptz(6)
+  dailySendCap         Int       @default(100) @map("daily_send_cap")
+  messageRetentionDays Int       @default(90) @map("message_retention_days")
+  modifiedDate         DateTime? @map("modified_date") @db.Timestamptz(6)
+
+  @@map("mail_settings")
+}
+
+model MailOutboundMessage {
+  id                  BigInt    @id(map: "pk_mail_outbound_messages") @default(autoincrement())
+  organizationId      BigInt    @map("organization_id")
+  mailboxConnectionId BigInt    @map("mailbox_connection_id")
+  idempotencyKey      String    @map("idempotency_key") @db.VarChar(200)
+  kind                String    @db.VarChar(12)
+  replyToMessageId    String?   @map("reply_to_message_id") @db.VarChar(400)
+  toAddresses         Json      @map("to_addresses")
+  ccAddresses         Json      @default("[]") @map("cc_addresses")
+  subject             String    @db.VarChar(998)
+  bodyHtml            String    @map("body_html")
+  draftProviderId     String?   @map("draft_provider_id") @db.VarChar(400)
+  state               String    @default("queued") @db.VarChar(16)
+  scheduledFor        DateTime  @default(now()) @map("scheduled_for") @db.Timestamptz(6)
+  submittedAt         DateTime? @map("submitted_at") @db.Timestamptz(6)
+  acceptedAt          DateTime? @map("accepted_at") @db.Timestamptz(6)
+  errorCode           String?   @map("error_code") @db.VarChar(100)
+  automationRunId     BigInt?   @map("automation_run_id")
+  createdBy           BigInt?   @map("created_by")
+  createdDate         DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedDate        DateTime? @map("modified_date") @db.Timestamptz(6)
+
+  @@unique([mailboxConnectionId, idempotencyKey], map: "uq_mail_outbound_key")
+  @@map("mail_outbound_messages")
+}
+
+model MailAiConsent {
+  id                  BigInt   @id(map: "pk_mail_ai_consents") @default(autoincrement())
+  organizationId      BigInt   @map("organization_id")
+  userId              BigInt   @map("user_id")
+  mailboxConnectionId BigInt   @map("mailbox_connection_id")
+  consentVersion      String   @map("consent_version") @db.VarChar(20)
+  consentTextHash     String   @map("consent_text_hash") @db.VarChar(64)
+  providerName        String   @map("provider_name") @db.VarChar(40)
+  status              String   @db.VarChar(10)
+  createdDate         DateTime @default(now()) @map("created_date") @db.Timestamptz(6)
+
+  @@map("mail_ai_consents")
+}
+
+model MailMessageInsight {
+  id                  BigInt   @id(map: "pk_mail_message_insights") @default(autoincrement())
+  organizationId      BigInt   @map("organization_id")
+  mailboxConnectionId BigInt   @map("mailbox_connection_id")
+  providerMessageId   String   @map("provider_message_id") @db.VarChar(400)
+  feature             String   @db.VarChar(20)
+  promptVersion       String   @map("prompt_version") @db.VarChar(20)
+  contentHash         String   @map("content_hash") @db.VarChar(64)
+  result              Json
+  aiProvider          String   @map("ai_provider") @db.VarChar(40)
+  model               String   @db.VarChar(100)
+  inputTokens         Int?     @map("input_tokens")
+  outputTokens        Int?     @map("output_tokens")
+  processedAt         DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+
+  @@unique([mailboxConnectionId, providerMessageId, feature, promptVersion, contentHash], map: "uq_mmi_cache")
+  @@map("mail_message_insights")
+}
+
+model MailAutomation {
+  id                    BigInt    @id(map: "pk_mail_automations") @default(autoincrement())
+  uniqueCode            String    @unique(map: "uq_mail_automations_unique_code") @default(dbgenerated("''::character varying")) @map("unique_code") @db.VarChar(30)
+  organizationId        BigInt    @map("organization_id")
+  mailboxConnectionId   BigInt    @map("mailbox_connection_id")
+  name                  String    @db.VarChar(200)
+  triggerType           String    @map("trigger_type") @db.VarChar(10)
+  schedule              Json?
+  timeZone              String    @default("Asia/Kolkata") @map("time_zone") @db.VarChar(60)
+  templateId            BigInt    @map("template_id")
+  recipients            Json
+  enabled               Boolean   @default(false)
+  requiresApproval      Boolean   @default(true) @map("requires_approval")
+  nextRunAt             DateTime? @map("next_run_at") @db.Timestamptz(6)
+  authorizedBy          BigInt    @map("authorized_by")
+  authorizedAt          DateTime  @map("authorized_at") @db.Timestamptz(6)
+  authorizationTextHash String    @map("authorization_text_hash") @db.VarChar(64)
+  createdBy             BigInt?   @map("created_by")
+  createdDate           DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+  modifiedBy            BigInt?   @map("modified_by")
+  modifiedDate          DateTime? @map("modified_date") @db.Timestamptz(6)
+  isDeleted             Boolean   @default(false) @map("is_deleted")
+  deletedBy             BigInt?   @map("deleted_by")
+  deletedDate           DateTime? @map("deleted_date") @db.Timestamptz(6)
+
+  @@unique([organizationId, id], map: "uq_mail_automations_org_id")
+  @@map("mail_automations")
+}
+
+model MailAutomationRun {
+  id             BigInt    @id(map: "pk_mail_automation_runs") @default(autoincrement())
+  organizationId BigInt    @map("organization_id")
+  automationId   BigInt    @map("automation_id")
+  scheduledFor   DateTime  @map("scheduled_for") @db.Timestamptz(6)
+  status         String    @db.VarChar(20)
+  recipientCount Int       @default(0) @map("recipient_count")
+  skippedCount   Int       @default(0) @map("skipped_count")
+  approvedBy     BigInt?   @map("approved_by")
+  approvedAt     DateTime? @map("approved_at") @db.Timestamptz(6)
+  error          String?   @db.VarChar(300)
+  createdDate    DateTime  @default(now()) @map("created_date") @db.Timestamptz(6)
+
+  @@unique([automationId, scheduledFor], map: "uq_mail_automation_runs_occurrence")
+  @@map("mail_automation_runs")
+}

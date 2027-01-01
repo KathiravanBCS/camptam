@@ -113,14 +113,16 @@ export class MailboxesController {
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({
-    summary: 'Disconnects your mailbox and deletes the stored Microsoft tokens',
+    summary:
+      'Disconnects your mailbox, deletes the stored Microsoft tokens, pauses its automations and (unless deleteData=false) deletes the copies of mail and AI results',
   })
   @ApiNoContentResponse()
   async disconnect(
     @CurrentUser() user: AuthenticatedUser,
     @EntityIdParam() id: number,
+    @Query('deleteData') deleteData?: string,
   ) {
-    await this.mailboxes.disconnect(user, id);
+    await this.mailboxes.disconnect(user, id, deleteData !== 'false');
   }
 }
 
