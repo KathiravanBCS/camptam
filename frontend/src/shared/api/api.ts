@@ -24,6 +24,7 @@ import type {
   SenderInput,
   WebhookSecret,
 } from '@/features/providers/types';
+import type { Mailbox, MailboxConfig } from '@/features/mailboxes/types';
 import type { Contact, ContactInput, ContactsQuery } from '@/features/contacts/types';
 import type {
   AddMemberInput,
@@ -149,5 +150,17 @@ export const api = {
     refreshSender: (id: number) =>
       apiClient.post<SenderIdentity>(apiEndpoints.providers.refreshSender(id), {}),
     removeSender: (id: number) => apiClient.delete<void>(apiEndpoints.providers.sender(id)),
+  },
+  mailboxes: {
+    list: (options?: CallOptions) => apiClient.get<Mailbox[]>(apiEndpoints.mailboxes.list, options),
+    config: (options?: CallOptions) =>
+      apiClient.get<MailboxConfig>(apiEndpoints.mailboxes.config, options),
+    connectMicrosoft: () =>
+      apiClient.post<{ authorizationUrl: string }>(apiEndpoints.mailboxes.connectMicrosoft, {}),
+    reconnect: (id: number) =>
+      apiClient.post<{ authorizationUrl: string }>(apiEndpoints.mailboxes.reconnect(id), {}),
+    setSync: (id: number, enabled: boolean) =>
+      apiClient.patch<Mailbox>(apiEndpoints.mailboxes.sync(id), { enabled }),
+    disconnect: (id: number) => apiClient.delete<void>(apiEndpoints.mailboxes.mailbox(id)),
   },
 };

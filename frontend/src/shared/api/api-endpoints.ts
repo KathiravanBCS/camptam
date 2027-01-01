@@ -44,4 +44,12 @@ export const apiEndpoints = {
     validateSender: (id: number) => `/sender-identities/${id}/validate`,
     refreshSender: (id: number) => `/sender-identities/${id}/refresh`,
   },
+  mailboxes: {
+    list: '/mailboxes',
+    config: '/mailboxes/config',
+    connectMicrosoft: '/mailboxes/microsoft/connect',
+    reconnect: (id: number) => `/mailboxes/${id}/reconnect`,
+    sync: (id: number) => `/mailboxes/${id}/sync`,
+    mailbox: (id: number) => `/mailboxes/${id}`,
+  },
 } as const;

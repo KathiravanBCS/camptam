@@ -42,3 +42,9 @@ services:
       - key: PUBLIC_API_URL
         value: https://camptam-api.kathiravanvittobha.com/api
       # Do not set PORT: Render sets it and the API reads it.
+      # Microsoft mailboxes (optional): add MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET in the dashboard
+      # once the Entra app is registered (docs/microsoft-mailboxes.md). Without them the feature stays off.
+      - key: MICROSOFT_AUTHORITY
+        value: common
+      - key: FRONTEND_URL
+        value: https://camptam.kathiravanvittobha.com
